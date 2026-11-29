@@ -74,6 +74,21 @@ const TRACKS = {
       { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
     ]
   },
+  neon: { // Neon District — late-night synthwave
+    bpm: 108, channels: [
+      { wave: 'sawtooth', vol: 0.045, notes: 'A4 - - C5 - - E5 - | D5 - - - C5 - B4 - | A4 - - C5 - - G5 - | F5 - - - E5 - - - | A4 - - C5 - - E5 - | D5 - - - C5 - D5 - | E5 - - - G5 - A5 - | A5 - - - - - . . ' },
+      { wave: 'triangle', vol: 0.24, notes: 'A2 A2 A3 A2 A2 A2 A3 A2 | F2 F2 F3 F2 F2 F2 F3 F2 | C3 C3 C4 C3 C3 C3 C4 C3 | G2 G2 G3 G2 E2 E2 E3 E2 ' },
+      { wave: 'pulse12', vol: 0.035, notes: 'E6 . A5 . C6 . A5 . | C6 . F5 . A5 . F5 . | E6 . G5 . C6 . G5 . | D6 . G5 . B5 . G5 . ' },
+      { wave: 'drums', vol: 0.45, notes: 'k . h . s . h . | k . h k s . h o' },
+    ]
+  },
+  underground: { // Neon Underground — rumbling tunnel groove
+    bpm: 126, channels: [
+      { wave: 'pulse25', vol: 0.08, notes: 'D5 . . D5 . . F5 . | E5 . . C5 . . A4 . | D5 . . D5 . . G5 . | F5 - E5 - D5 - - - ' },
+      { wave: 'triangle', vol: 0.25, notes: 'D2 . D2 D3 . D2 . D2 | C2 . C2 C3 . C2 . C2 | Bb1 . Bb1 Bb2 . Bb1 . Bb1 | A1 . A1 A2 . A1 C2 . ' },
+      { wave: 'drums', vol: 0.5, notes: 'k h h s k h s h | k h k s k h s s' },
+    ]
+  },
   plains: { // Gulep Plains — wide, airy, slightly wrong
     bpm: 96, channels: [
       { wave: 'pulse25', vol: 0.09, notes: 'D5 - - E5 F#5 - A5 - | G5 - F#5 - E5 - - - | D5 - - E5 F#5 - B5 - | A5 - - - - - . . | G5 - - F#5 E5 - D5 - | E5 - F#5 - G#5 - - - | A5 - G#5 - F#5 - E5 - | D5 - - - - - . . ' },

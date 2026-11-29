@@ -38,7 +38,7 @@ const Save = {
   },
   summary(d) {
     if (!d) return null;
-    const mapName = { khummtown: 'Khummtown', house_yves: 'Yves\'s House', shop: 'Wendel\'s Shop', workshop: 'Girtha\'s Workshop', lab: 'Quill\'s Lab', cave: 'Murmur Cave', industrial: 'Industrial District', factory: 'Abandoned Factory', warehouse: 'Warehouse 3', pub: 'The Dirty Deckhand', gasstation: 'The Gas Station', gasstore: 'Gas & Go', sunken: 'Sunken Gas Station', plains: 'The Gulep Plains', relay: 'P.B. Relay', temple: 'Gulep Temple' }[d.map] || d.map;
+    const mapName = { khummtown: 'Khummtown', house_yves: 'Yves\'s House', shop: 'Wendel\'s Shop', workshop: 'Girtha\'s Workshop', lab: 'Quill\'s Lab', cave: 'Murmur Cave', industrial: 'Industrial District', factory: 'Abandoned Factory', warehouse: 'Warehouse 3', pub: 'The Dirty Deckhand', gasstation: 'The Gas Station', gasstore: 'Gas & Go', sunken: 'Sunken Gas Station', plains: 'The Gulep Plains', relay: 'P.B. Relay', temple: 'Gulep Temple', neon: 'The Neon District', karaoke: 'Zue Hua Karaoke', underground: 'The Neon Underground' }[d.map] || d.map;
     return { place: mapName, hearts: d.maxHp / 2, farkles: d.farkles, time: U.fmtTime(d.playtime || 0), date: new Date(d.savedAt).toLocaleDateString() };
   },
   defaultSettings() {

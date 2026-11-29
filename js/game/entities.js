@@ -154,6 +154,7 @@ class Player extends Ent {
       AudioSys.sfx(Game.lanternOn ? 'heart' : 'menuBack'); if (Game.lanternOn) Game.sparkle(this.x, this.y - 12, '#80f0e0');
       return;
     }
+    if (it === 'flame') { if (this.flame) return; this.flame = new FlameJet(this); Game.add(this.flame); this.interactT = 0.4; return; }
     if (it === 'grapple') { if (this.hook) return; this.hook = new Hook(this); Game.add(this.hook); this.state = 'grapple'; return; }
     if (it === 'hammer') { this.state = 'hammer'; this.hammerT = 0; this.hammerDone = false; AudioSys.sfx('swing'); return; }
     if (it === 'boomerang') {
@@ -716,7 +717,7 @@ class Glumbo extends Enemy {
 // ---------------------------------------------------------------------------
 // PROJECTILES & PICKUPS
 // ---------------------------------------------------------------------------
-const BALL_COLORS = { receipt: ['#ffffff', '#e0e0d0', '#ff60c0'], goo: ['#c070ff', '#9a4ad0', '#f0d0ff'], bolt: ['#fff080', '#ffd040', '#ffffff'], spark: ['#ffe070', '#ff8020', '#ffffff'], molten: ['#ff8020', '#c04010', '#ffe070'] };
+const BALL_COLORS = { record: ['#2a2a34', '#1a1a22', '#ff60c0'], receipt: ['#ffffff', '#e0e0d0', '#ff60c0'], goo: ['#c070ff', '#9a4ad0', '#f0d0ff'], bolt: ['#fff080', '#ffd040', '#ffffff'], spark: ['#ffe070', '#ff8020', '#ffffff'], molten: ['#ff8020', '#c04010', '#ffe070'] };
 class GooBall extends Ent {
   constructor(x, y, vx, vy, kind) { super(x, y); this.kind = kind || 'goo'; this.vx = vx; this.vy = vy; this.hb = { x: -3, y: -3, w: 6, h: 6 }; this.layer = 2; this.life = 4; this.t = 0; }
   update(dt) {

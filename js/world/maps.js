@@ -220,6 +220,7 @@ function buildGulepKhummtown(g, buildings, pads, PADS) {
       { type: 'sign', x: 41, y: 37, text: 'KHUMM POND (EMPTY)\nThe water went somewhere. Probably your side.' },
       { type: 'sign', x: 45, y: 14, text: 'Beyond the goo, something beats like a heart.\nThe bridge is broken here. Is it broken everywhere?' },
       { type: 'chest', id: 'gulep_hp', x: 4, y: 12, item: 'heartpiece' },
+      { type: 'pickup', id: 'n_A', item: 'neonA', x: 45, y: 40, hidden: true },
       { type: 'rescrystal', id: 'rc1', x: 49, y: 13, cond: () => !S.flags.slickGone },
       { type: 'rescrystal', id: 'rc2', x: 56, y: 19, cond: () => !S.flags.slickGone },
       ...pads,
@@ -537,6 +538,7 @@ function buildIndustrial() {
       { type: 'vent', x: 24, y: 27, period: 3, phase: 0 }, { type: 'vent', x: 25, y: 27, period: 3, phase: 0 },
       { type: 'vent', x: 24, y: 30, period: 3, phase: 1.5 }, { type: 'vent', x: 25, y: 30, period: 3, phase: 1.5 },
       { type: 'chest', id: 'pub_yard', x: 10, y: 10, item: 'farkles', n: 40 },
+      { type: 'pickup', id: 'n_R', item: 'neonR', x: 30, y: 40 },
     ],
     enemies: [
       { t: 'gearbot', x: 32, y: 15 }, { t: 'gearbot', x: 42, y: 16 }, { t: 'gearbot', x: 37, y: 13 }, { t: 'turret', x: 44, y: 12 },
@@ -709,7 +711,7 @@ function buildGasStation() {
   B.rect(g, 30, 23, 15, 1, 'F'); B.rect(g, 30, 23, 1, 8, 'F'); B.rect(g, 44, 23, 1, 8, 'F'); g[23][32] = '.';
   [[34, 25], [35, 25], [38, 27], [41, 25], [41, 26], [36, 29], [39, 29], [33, 28]].forEach(([x, y]) => g[y][x] = 'S');
   // rocks guarding a cache
-  [[4, 5], [6, 5], [5, 4], [5, 6]].forEach(([x, y]) => g[y][x] = 'r');
+  [[4, 5], [6, 5], [5, 4], [5, 6], [41, 28], [43, 28], [42, 27], [42, 29]].forEach(([x, y]) => g[y][x] = 'r');
   // cacti & tumbleweeds
   [[8, 4], [14, 7], [4, 11], [13, 26], [7, 22], [24, 28], [42, 5], [38, 4], [27, 6], [16, 29], [9, 29]].forEach(([x, y]) => g[y][x] = 'T');
   [[6, 9], [11, 6], [15, 10], [5, 20], [10, 25], [20, 26], [26, 25], [22, 5], [33, 4], [40, 9], [3, 27], [17, 21], [27, 29]].forEach(([x, y]) => g[y][x] = 'b');
@@ -740,6 +742,7 @@ function buildGasStation() {
       { type: 'truck', x: 6, y: 12 },
       { type: 'ghostcar', x: 15, y: 14, hidden: true, cond: () => !F().carlDone },
       { type: 'chest', id: 'gs_rockcache', x: 5, y: 5, item: 'farkles', n: 60 },
+      { type: 'pickup', id: 'n_K', item: 'neonK', x: 42, y: 28 },
       { type: 'pickup', id: 'cap1', item: 'cap', x: 7, y: 27, hidden: true },
       { type: 'pickup', id: 'cap2', item: 'cap', x: 37, y: 27, hidden: true },
       { type: 'pickup', id: 'cap3', item: 'cap', x: 43, y: 8, hidden: true },
@@ -878,12 +881,16 @@ MAPS.gasstation = buildGasStation;
 MAPS.plains = buildPlains;
 MAPS.relay = buildRelay;
 MAPS.temple = buildTemple;
+MAPS.neon = buildNeon;
+MAPS.karaoke = buildKaraoke;
+MAPS.underground = buildUnderground;
 GULEP_MAPS.plains = true;
 GULEP_MAPS.temple = true;
 MAPS.gasstore = buildGasStore;
 MAPS.sunken = buildSunken;
 REGIONS.find(r => r.id === 'gasstation').built = true;
 REGIONS.find(r => r.id === 'plains').built = true;
+REGIONS.find(r => r.id === 'neon').built = true;
 
 
 // ===========================================================================
@@ -900,6 +907,7 @@ function buildPlains(world) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 53 || y > 37) g[y][x] = 'T';
   B.rect(g, 27, 20, 2, 20, '=');                             // tanker road from the south
   B.rect(g, 27, 11, 2, 6, '=');                              // and on toward the temple
+  if (!gulep) B.rect(g, 44, 0, 2, 4, '=');                   // the neon glow to the north
   B.rect(g, 29, 31, 11, 2, '=');                             // spur to the relay
   B.rect(g, 2, 17, 52, 3, gulep ? 'G' : '3');                // THE CHASM
   // standing stones (west)
@@ -939,7 +947,8 @@ function buildPlains(world) {
     rows: B.rows(g), buildings,
     warps: [
       { x: 27, y: 39, w: 2, to: 'gasstation', tx: 24, ty: 1.6, dir: 'down' },
-      ...(gulep ? [{ x: 28, y: 10, to: 'temple', tx: 30, ty: 31, dir: 'up' }] : [{ x: 45, y: 29, to: 'relay', tx: 10, ty: 9.6, dir: 'up' }]),
+      ...(gulep ? [{ x: 28, y: 10, to: 'temple', tx: 30, ty: 31, dir: 'up' }] : [{ x: 45, y: 29, to: 'relay', tx: 10, ty: 9.6, dir: 'up' },
+        S.flags.chapter4 ? { x: 44, y: 0, w: 2, to: 'neon', tx: 26, ty: 34.6, dir: 'up' } : { x: 44, y: 0, w: 2, locked: 'A path north toward a far-off glow. A P.B. Logistics barrier blocks it: "AUTHORISED TANKERS ONLY."' }]),
     ],
     objects: [
       ...pads,
@@ -947,6 +956,8 @@ function buildPlains(world) {
       { type: 'sign', x: 29, y: 21, text: 'The chasm drops into total darkness. A cold, purple wind rises out of it.\nOn the far side, the ruins of something enormous.' },
       ...(gulep ? [
         { type: 'pickup', id: 'page3', item: 'page', x: 10, y: 29 },
+        { type: 'pickup', id: 'n_U', item: 'neonU', x: 50, y: 18, hidden: true },
+        { type: 'pickup', id: 'pep1', item: 'pepper', x: 6, y: 8, cond: () => Quests.has('s_peppers') }, { type: 'pickup', id: 'pep2', item: 'pepper', x: 40, y: 34, cond: () => Quests.has('s_peppers') }, { type: 'pickup', id: 'pep3', item: 'pepper', x: 49, y: 6, cond: () => Quests.has('s_peppers') },
         { type: 'sign', x: 30, y: 12, text: 'Carved over the temple door: "WHAT SLEEPS IN ONE WORLD WAKES IN THE OTHER."' },
       ] : [
         { type: 'lever', id: 'relayGate', x: 40, y: 30, brake: true, msg: 'The relay gate grinds open.' },
@@ -1084,6 +1095,182 @@ function buildTemple(world) {
         if (!S.flags.wardenBanner) { S.flags.wardenBanner = true; UI.banner('THE TWIN WARDENS', 'One for each side of the world'); }
       }
       if (key === '1,0' && gulep && !S.flags.temple_boss) { Game.lockRoom('boss'); UI.banner('THE HYMN COLOSSUS', 'Guardian of the Gulep Temple'); }
+    },
+  };
+}
+
+
+// ===========================================================================
+// CHAPTER 5 — THE NEON DISTRICT (overworld, 52x36, night)
+// ===========================================================================
+function buildNeon() {
+  const W = 52, H = 36, B = MapBuild;
+  const g = B.grid(W, H, '.');
+  const R = U.rng(5150);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R() < 0.07) g[y][x] = ',';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 49 || y > 33) g[y][x] = 'H';
+  B.rect(g, 25, 2, 2, 34, '=');                               // Main Street (north-south)
+  B.rect(g, 2, 17, 48, 2, '=');                               // Glow Avenue (east-west)
+  g[0][25] = 'H'; g[0][26] = 'H'; g[1][25] = 'g'; g[1][26] = 'g';   // fortress gate (next chapter)
+  // subway kiosk
+  B.rect(g, 10, 25, 5, 4, 'H'); B.rect(g, 11, 26, 3, 2, '.'); g[25][12] = '.'; g[27][12] = '!';
+  // back alley with a polyester curtain
+  B.rect(g, 2, 28, 5, 1, 'H'); g[30][6] = 'U'; g[31][6] = 'U'; B.rect(g, 6, 29, 1, 1, 'H'); B.rect(g, 6, 32, 1, 2, 'H');
+  [[3, 21], [4, 21], [47, 22], [22, 31], [33, 14], [9, 14]].forEach(([x, y]) => g[y][x] = 'b');
+  [[18, 22], [19, 22], [34, 28], [35, 28]].forEach(([x, y]) => g[y][x] = 'e');
+  const buildings = [
+    { x: 4, y: 4, w: 8, h: 6, door: 4, roof: '#2a1a3a', wall: '#4a3a5a', windows: [1, 6], night: true },
+    { x: 14, y: 4, w: 8, h: 6, door: 4, roof: '#1a2a3a', wall: '#3a4a5a', windows: [1, 6], night: true },
+    { x: 30, y: 4, w: 8, h: 6, door: 4, roof: '#3a1a1a', wall: '#5a3a3a', windows: [1, 6], night: true },
+    { x: 39, y: 4, w: 9, h: 6, door: 4, roof: '#3a1a4a', wall: '#6a3a7a', windows: [1, 7], night: true },
+    { x: 30, y: 21, w: 8, h: 6, door: 4, roof: '#1a1a1a', wall: '#2a2a3a', windows: [1, 6], night: true },
+    { x: 40, y: 22, w: 8, h: 6, door: 4, roof: '#2a2a3a', wall: '#3a3a4a', windows: [1, 6], night: true },
+  ];
+  buildings.forEach(b => { B.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
+  const lamp = (x, y, color) => ({ type: 'lamp', x, y, color });
+  return {
+    id: 'neon', name: 'The Neon District', subtitle: 'The city that never sleeps (because of the generators)', region: 'neon', type: 'overworld', theme: 'neon',
+    music: 'neon', outside: 'H', world: 'ordinary', dark: 0.5,
+    rows: B.rows(g), buildings,
+    warps: [
+      { x: 25, y: 35, w: 2, to: 'plains', tx: 45, ty: 1.6, dir: 'down' },
+      { x: 8, y: 9, to: 'karaoke', tx: 10, ty: 9.6, dir: 'up' },
+      { x: 12, y: 27, to: 'underground', tx: 30, ty: 31, dir: 'up' },
+      { x: 18, y: 9, locked: 'PIXEL PALACE ARCADE. A sign: "CLOSED FOR A TOURNAMENT. THE TOURNAMENT IS ONE KID. HE IS WINNING."' },
+      { x: 34, y: 9, locked: 'LUMEN NOODLES. "BACK IN 5 MINUTES." The sign is dated three weeks ago.' },
+      { x: 43, y: 9, locked: 'POLY-ESTHER\'S BOUTIQUE. "BY APPOINTMENT ONLY. APPOINTMENTS BY STATIC ONLY."' },
+      { x: 34, y: 26, locked: 'THE STATIC — the hottest club in the district. The door crackles when you touch it. Members only.' },
+      { x: 44, y: 27, locked: 'An empty office under the giant sign. The door has FARKUM PRODUCTIONS stencilled on it in faded paint.' },
+      { x: 25, y: 1, w: 2, locked: 'THE POLYESTER FORTRESS — VIP ENTRANCE. A shimmering polyester force-field blocks the way. (Chapter 6)' },
+    ],
+    objects: [
+      { type: 'neonsign', x: 4, y: 3, text: 'ZUE HUA KARAOKE', color: '#ff60c0' },
+      { type: 'neonsign', x: 14, y: 3, text: 'PIXEL PALACE', color: '#40e0d0' },
+      { type: 'neonsign', x: 30, y: 3, text: 'LUMEN NOODLES', color: '#ffd040' },
+      { type: 'neonsign', x: 39, y: 3, text: 'POLY-ESTHER\'S', color: '#c070ff' },
+      { type: 'neonsign', x: 30, y: 20, text: 'THE STATIC', color: '#a0f0ff', broken: true },
+      { type: 'neonsign', x: 10, y: 24, text: 'UNDERGROUND', color: '#ff8020' },
+      { type: 'farkumsign', x: 40, y: 20 },
+      { type: 'gate', id: 'subwayGate', x: 12, y: 25, w: 1, h: 1, open: () => !!S.flags.subwayOpen },
+      { type: 'generator', x: 3, y: 13 }, { type: 'generator', x: 46, y: 12 }, { type: 'generator', x: 19, y: 29 }, { type: 'generator', x: 37, y: 30 },
+      lamp(24, 6, '#ff60c0'), lamp(27, 6, '#40e0d0'), lamp(24, 13, '#ffd040'), lamp(27, 13, '#ff60c0'), lamp(24, 24, '#40e0d0'), lamp(27, 24, '#ffd040'),
+      lamp(24, 30, '#ff60c0'), lamp(27, 30, '#40e0d0'), lamp(8, 16, '#ffd040'), lamp(16, 19, '#ff60c0'), lamp(38, 16, '#40e0d0'), lamp(45, 19, '#ffd040'),
+      { type: 'sign', x: 28, y: 32, text: 'WELCOME TO THE NEON DISTRICT\nPowered 100% by "renewable" generators. (Please do not ask what they renew.)' },
+      { type: 'sign', x: 23, y: 3, text: 'NORTH: THE POLYESTER FORTRESS\nVIP ONLY. Dress code: SHINY.' },
+      { type: 'pickup', id: 'n_F', item: 'neonF', x: 3, y: 31 },
+    ],
+    enemies: [
+      { t: 'gearbot', x: 20, y: 14 }, { t: 'gearbot', x: 33, y: 19 }, { t: 'rustrat', x: 8, y: 22 }, { t: 'rustrat', x: 42, y: 30 },
+      { t: 'wisp', x: 14, y: 30 }, { t: 'wisp', x: 46, y: 16 }, { t: 'turret', x: 28, y: 3 },
+    ],
+    onLoad() {
+      S.discovered.region_neon = true;
+      if (Quests.active('m13')) { Quests.obj('m13', 'go'); Quests.complete('m13'); }
+      if (Quests.done('m13') && !Quests.has('m14')) Quests.start('m14');
+    },
+    landmarks: [
+      { id: 'karaoke', x: 8, y: 7, label: 'Zue Hua Karaoke', icon: 'shop' },
+      { id: 'subway', x: 12, y: 27, label: 'The Underground', icon: 'dungeon' },
+      { id: 'farkum', x: 44, y: 21, label: 'The FARKUM Sign', icon: 'star' },
+      { id: 'static', x: 34, y: 24, label: 'The Static', icon: 'house' },
+      { id: 'fortress', x: 25.5, y: 1, label: 'Fortress Gate', icon: 'gate' },
+    ],
+  };
+}
+function buildKaraoke() {
+  return interior('karaoke', 'Zue Hua Karaoke', [
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWnWWWWLLWWLLWWWWnWW',
+    'WuuuuuuuuuuuuuuuuuuW',
+    'WuuuuuuuuuuuuuuuuuuW',
+    'WooooooooooooooooooW',
+    'WoQqooQqooooQqooQqoW',
+    'WooooooooooooooooooW',
+    'WoKKKKoooooooooooooW',
+    'WooooooooooooooooPoW',
+    'WooooooooooooooooooW',
+    'WWWWWWWWWvvWWWWWWWWW'], {
+    region: 'neon', wallColor: '#4a2a5a', music: 'zue_hua_piao_piao', dark: 0.25,
+    warps: [{ x: 9, y: 10, w: 2, to: 'neon', tx: 8.5, ty: 10.6, dir: 'down' }],
+    objects: [{ type: 'lamp', x: 3, y: 3, color: '#ff60c0' }, { type: 'lamp', x: 16, y: 3, color: '#40e0d0' }],
+    reads: {
+      '7,1': 'lyrics', '8,1': 'lyrics',
+      '11,1': 'A signed photo: "TO VOLT — KEEP THE MIC WARM. — THE DIRTY DECKHAND." The Deckhand gets around.', '12,1': 'A poster: "TONIGHT: THE BIG SWITCH-ON AFTER-PARTY. HOSTED BY P.B." Someone has drawn a moustache on it.',
+      '2,7': 'The bar. Drinks are named after songs. "The Zue Hua" is purple and hums.', '17,8': 'A potted neon cactus. It is plugged in.',
+    },
+  });
+}
+
+// ===========================================================================
+// CHAPTER 5 DUNGEON — THE NEON UNDERGROUND (subway tunnels)
+//   (0,0) Fire Shrine    (1,0) GENERATOR CORE (boss)  (2,0) Lost & Found (boss key)
+//   (0,1) DJ Booth       (1,1) Concourse              (2,1) Curtain Gallery
+//   (0,2) West Platform  (1,2) Station Entrance       (2,2) Maintenance Tunnel
+// ===========================================================================
+function buildUnderground() {
+  const B = MapBuild, W = 60, H = 33;
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); vOpen(2, 0); hOpen(0, 2); hOpen(1, 2); hOpen(0, 1); hOpen(1, 1);
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  // tracks
+  B.rect(g, 21, 26, 18, 2, 'I');                                     // entrance
+  B.rect(g, 1, 24, 18, 2, 'I'); B.rect(g, 1, 28, 18, 2, 'I');        // west platform (two lines)
+  // DJ booth -> fire shrine: curtain over the north door
+  B.rect(g, 9, 10, 2, 2, 'U');
+  // curtain gallery: curtain walls
+  B.rect(g, 45, 12, 1, 9, 'U'); B.rect(g, 51, 12, 1, 9, 'U'); B.rect(g, 49, 10, 2, 2, 'U');
+  // lost & found: a pit with posts
+  B.rect(g, 41, 3, 18, 3, '3');
+  // concourse pillars
+  g[13][23] = 'i'; g[13][36] = 'i'; g[19][23] = 'i'; g[19][36] = 'i';
+  const F = () => S.flags;
+  return {
+    id: 'underground', name: 'The Neon Underground', subtitle: 'Mind the gap. Mind the goo.', region: 'neon', type: 'dungeon', theme: 'subway', music: 'underground', rooms: true, dark: 0.55, outside: '0',
+    rows: B.rows(g),
+    warps: [{ x: 29, y: 32, w: 2, to: 'neon', tx: 12.5, ty: 26.6, dir: 'up' }],
+    objects: [
+      { type: 'trainlane', x: 21, y: 26, h: 2, period: 4.6, phase: 0 },
+      { type: 'sign', x: 33, y: 23, text: 'PLATFORM NOTICE: "TRAINS RUN EVERY FEW SECONDS. WATCH FOR THE RED LIGHTS."\nAlso: "DO NOT FEED THE GOO."' },
+      { type: 'trainlane', x: 1, y: 24, h: 2, period: 4, phase: 1 }, { type: 'trainlane', x: 1, y: 28, h: 2, period: 4, phase: 3 },
+      { type: 'chest', id: 'und_key1', x: 3, y: 26, item: 'key' },
+      { type: 'chest', id: 'und_key2', x: 56, y: 24, item: 'key', hidden: true },
+      { type: 'pickup', id: 'cball', item: 'crystalball', x: 42, y: 30, hidden: true },
+      { type: 'sign', x: 43, y: 29, text: 'MAINTENANCE: "Lost something? Things down here only show up in the right light."' },
+      { type: 'lockdoor', id: 'und_lock1', x: 20, y: 15, w: 1, h: 3 },
+      { type: 'lockdoor', id: 'und_lock2', x: 39, y: 15, w: 1, h: 3 },
+      { type: 'bossdoor', id: 'und_boss', x: 29, y: 11, w: 2, h: 1 },
+      { type: 'sign', x: 31, y: 13, text: 'GENERATOR CORE ▲ — STAFF PASS REQUIRED.\nThe hum from above makes your teeth itch.' },
+      { type: 'gate', id: 'uShutW', x: 19, y: 15, w: 1, h: 3, open: () => !Game.roomLock },
+      { type: 'chest', id: 'und_flame', x: 9, y: 18, item: 'flame', big: true, appear: () => F().und_mini },
+      ...[[3, 2], [16, 2], [3, 8], [16, 8]].map(([x, y], i) => ({ type: 'brazier', id: 'uf' + i, x, y, fire: true, group: 'und_fire' })),
+      { type: 'chest', id: 'und_hp', x: 9, y: 3, item: 'heartpiece', appear: () => F().und_fire },
+      { type: 'chest', id: 'und_neonM', x: 10, y: 3, item: 'neonM', appear: () => F().und_fire },
+      { type: 'post', x: 49, y: 1 }, { type: 'post', x: 51, y: 7 },
+      { type: 'chest', id: 'und_pass', x: 52, y: 1, item: 'bosskey', big: true },
+      { type: 'gate', id: 'uShutB', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+      { type: 'pickup', id: 'hc_under', item: 'heart_container', x: 29, y: 7, cond: () => F().neon_boss },
+    ],
+    enemies: [
+      { t: 'rustrat', x: 25, y: 30 }, { t: 'gearbot', x: 34, y: 23 },
+      { t: 'rustrat', x: 10, y: 27 },
+      { t: 'wisp', x: 48, y: 26 }, { t: 'phantom', x: 54, y: 29 }, { t: 'phantom', x: 45, y: 23 },
+      { t: 'gearbot', x: 27, y: 17 }, { t: 'turret', x: 33, y: 20 },
+      { t: 'djglowbot', x: 9.5, y: 13.4, cond: () => !F().und_mini },
+      { t: 'bat', x: 6, y: 5 }, { t: 'bat', x: 13, y: 5 },
+      { t: 'gearbot', x: 43, y: 16 }, { t: 'gearbot', x: 48, y: 18 }, { t: 'turret', x: 56, y: 13 },
+      { t: 'wisp', x: 44, y: 8 }, { t: 'bat', x: 55, y: 8 },
+      { t: 'staticking', x: 29.5, y: 3.5, cond: () => !F().neon_boss },
+    ],
+    landmarks: [{ id: 'und_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onRoomEnter(key) {
+      if (key === '1,2') Quests.obj('m14', 'underground');
+      if (key === '0,1' && !S.flags.und_mini) { Game.lockRoom('miniboss'); UI.banner('DJ GLOWBOT', 'Now playing: your doom (extended mix)'); }
+      if (key === '1,0' && !S.flags.neon_boss) { Game.lockRoom('boss'); UI.banner('THE STATIC KING', 'Ruler of the Generator Core'); }
     },
   };
 }

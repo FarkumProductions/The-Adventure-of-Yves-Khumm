@@ -451,6 +451,15 @@ const Sprites = (() => {
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.rect(8 + Math.round(Math.cos(a) * 7) - 1, 8 + Math.round(Math.sin(a) * 7) - 1, 2, 2, '#c8a040'); }
           b.set(6, 5, '#f0d880'); b.rect(7, 7, 2, 2, null); b.clear(7, 7); b.clear(8, 7); b.clear(7, 8); b.clear(8, 8);
           break;
+        case 'neon':
+          b.rect(3, 2, 10, 12, '#2a1a3a'); b.rect(5, 4, 2, 8, '#ff60c0'); b.rect(5, 4, 6, 2, '#ff60c0'); b.rect(5, 7, 4, 2, '#ff60c0'); b.set(6, 5, '#ffe0f0');
+          break;
+        case 'pepper':
+          b.rect(7, 1, 2, 3, '#3a8a3a'); b.circle(8, 8, 4, '#8a3ab0'); b.rect(6, 9, 4, 5, '#8a3ab0'); b.rect(7, 13, 2, 2, '#6a2a90'); b.set(6, 6, '#e0b0ff');
+          break;
+        case 'crystalball':
+          b.rect(4, 12, 8, 3, '#8a6a3a'); b.circle(8, 7, 5, '#a0e8ff'); b.circle(8, 7, 3, '#c070ff'); b.set(6, 4, '#ffffff'); b.set(7, 4, '#ffffff');
+          break;
         case 'page':
           b.rect(3, 2, 10, 12, '#f0ece0'); b.rect(3, 2, 10, 1, '#c8c0a8'); for (let i = 0; i < 4; i++) b.rect(5, 5 + i * 2, 6 - (i % 2) * 2, 1, '#3a5aa0'); b.rect(10, 11, 2, 2, '#c03030'); b.set(12, 3, '#c8c0a8');
           break;
@@ -480,6 +489,15 @@ const Sprites = (() => {
           b.rect(3, 4, 10, 11, '#c8e8f0'); b.rect(4, 5, 8, 9, name === 'seam' ? '#2a1040' : '#e8f8ff');
           if (name === 'seam') { b.line(8, 5, 7, 8, '#c070ff'); b.line(7, 8, 9, 11, '#40e0d0'); b.line(9, 11, 8, 13, '#c070ff'); b.set(6, 6, '#ffffff'); }
           else b.rect(5, 5, 1, 6, '#ffffff');
+          break;
+        case 'neon':
+          b.rect(3, 2, 10, 12, '#2a1a3a'); b.rect(5, 4, 2, 8, '#ff60c0'); b.rect(5, 4, 6, 2, '#ff60c0'); b.rect(5, 7, 4, 2, '#ff60c0'); b.set(6, 5, '#ffe0f0');
+          break;
+        case 'pepper':
+          b.rect(7, 1, 2, 3, '#3a8a3a'); b.circle(8, 8, 4, '#8a3ab0'); b.rect(6, 9, 4, 5, '#8a3ab0'); b.rect(7, 13, 2, 2, '#6a2a90'); b.set(6, 6, '#e0b0ff');
+          break;
+        case 'crystalball':
+          b.rect(4, 12, 8, 3, '#8a6a3a'); b.circle(8, 7, 5, '#a0e8ff'); b.circle(8, 7, 3, '#c070ff'); b.set(6, 4, '#ffffff'); b.set(7, 4, '#ffffff');
           break;
         case 'page':
           b.rect(3, 2, 10, 12, '#f0ece0'); b.rect(3, 2, 10, 1, '#c8c0a8'); for (let i = 0; i < 4; i++) b.rect(5, 5 + i * 2, 6 - (i % 2) * 2, 1, '#3a5aa0'); b.rect(10, 11, 2, 2, '#c03030'); b.set(12, 3, '#c8c0a8');

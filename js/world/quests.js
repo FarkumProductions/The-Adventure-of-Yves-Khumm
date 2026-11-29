@@ -12,7 +12,7 @@ const ITEMS = {
   hammer:    { name: 'Industrial Hammer', icon: 'hammer', type: 'equip', usable: true, desc: 'A foreman\'s hammer, heavier than it has any right to be. {ITEM} to slam. Smashes cracked walls and rocks, pounds pegs, flips armoured foes and moves rusted levers.' },
   lantern:   { name: 'Gulep Lantern', icon: 'lantern', type: 'equip', usable: true, desc: 'Burns with cold teal fire. {ITEM} to switch it on or off. Lights the dark, kindles braziers, reveals hidden things, spectral bridges and false walls, and shows phantoms for what they are.' },
   grapple:   { name: 'Grappling Device', icon: 'grapple', type: 'equip', usable: true, desc: 'A spring-loaded hook on a very long chain. {ITEM} to fire it straight ahead. Latch onto grapple posts to fly across gaps, and snag far-off items or small creatures.' },
-  flame:     { name: 'Flame Projector', icon: 'flame', type: 'equip', future: true, desc: 'Burns obstacles.' },
+  flame:     { name: 'Flame Projector', icon: 'flame', type: 'equip', usable: true, desc: 'A pocket flamethrower made from a leaf blower and bad decisions. {ITEM} to breathe fire. Burns polyester curtains and bushes, lights fire torches, and roasts enemies.' },
   boots:     { name: 'Ancient Boots', icon: 'boots', type: 'equip', future: true, desc: 'Swift feet, sure footing.' },
   shifter:   { name: 'Dimension Shifter', icon: 'shifter', type: 'equip', usable: true, desc: 'Girtha\'s masterpiece. Stand on a Shift Pad and press {ITEM} to cross into the Gulep Dimension. Press {ITEM} anywhere over there to come back — unless something solid is in the way on our side.' },
   // ---- consumables ----
@@ -37,10 +37,14 @@ const ITEMS = {
   nightpass: { name: 'Night Pass', icon: 'nightpass', type: 'key', desc: 'The Night Clerk\'s laminated pass. Opens the tank room under the station.' },
   page:      { name: 'Notebook Page', icon: 'page', type: 'collectible', desc: 'A soggy page from David\'s investigation notebook. Mostly exclamation marks.' },
   lamb:      { name: 'Gulep Lamb', icon: 'lamb', type: 'quest', desc: 'A fluffy, faintly purple lamb. It bleats in two different keys at once.' },
+  mkey:      { name: 'Maintenance Key', icon: 'key', type: 'quest', desc: 'DJ Volt\'s brother\'s key to the Neon Underground. Smells of ozone and noodles.' },
+  pepper:    { name: 'Gulep Pepper', icon: 'pepper', type: 'collectible', desc: 'A violet pepper that only grows in the Dreaming Plains. It is spicy in two dimensions.' },
+  crystalball: { name: 'Crystal Ball', icon: 'crystalball', type: 'quest', desc: 'Madame Glow\'s crystal ball. Something is swirling inside. It might be the future. It might be soup.' },
   jar:       { name: 'Seam Jar', icon: 'jar', type: 'quest', desc: 'An empty jar with a very complicated lid. Girtha says it can hold "a bit of a hole."' },
   seam:      { name: 'Bottled Seam', icon: 'seam', type: 'quest', desc: 'A jar humming with a captured piece of the tear between worlds. Do not shake.' },
   book:      { name: 'Black Book', icon: 'book', type: 'quest', desc: 'It belongs to whoever owns it.' },
 };
+'FARKUM'.split('').forEach(l => { ITEMS['neon' + l] = { name: 'Neon Letter "' + l + '"', icon: 'neon', type: 'collectible', desc: 'A glowing neon letter from the FARKUM PRODUCTIONS sign. It hums happily when held.' }; });
 const EQUIP_ORDER = ['sword', 'boomerang', 'hammer', 'lantern', 'grapple', 'flame', 'boots', 'shifter'];
 
 const QUESTS = {
@@ -118,7 +122,19 @@ const QUESTS = {
     rewardText: '150 Farkles', reward: () => Game.give('farkles', 150) },
   m13: { type: 'main', name: 'Lights of the Neon District', giver: 'David Netanyahu',
     desc: 'Every drop of stolen Gulep is feeding the generators of the Neon District, for something Polyester Badman calls "The Big Switch-On."',
-    objectives: [{ id: 'go', text: 'Head for the Neon District (Chapter 5 — coming soon)' }],
+    objectives: [{ id: 'go', text: 'Head north from the Plains to the Neon District' }],
+    rewardText: '—', reward: () => {} },
+  m14: { type: 'main', name: 'The Big Switch-On', giver: 'David Netanyahu',
+    desc: 'Every generator in the Neon District is drinking stolen Gulep. Somewhere under the streets, the power all flows to one core.',
+    objectives: [
+      { id: 'volt', text: 'Find a way into the Neon Underground' },
+      { id: 'underground', text: 'Enter the Neon Underground' },
+      { id: 'flame', text: 'Claim the Underground\'s treasure' },
+      { id: 'core', text: 'Shut down the Generator Core' }],
+    rewardText: '175 Farkles', reward: () => Game.give('farkles', 175) },
+  m15: { type: 'main', name: 'Dress Code: Shiny', giver: 'Polyester Badman',
+    desc: 'Polyester Badman has invited you to his Fortress. He plans to fold both worlds together in "The Big Switch-On."',
+    objectives: [{ id: 'go', text: 'Storm the Polyester Fortress (Chapter 6 — coming soon)' }],
     rewardText: '???', reward: () => {} },
   // ---------------- SIDE ----------------
   s_ball: { type: 'side', name: 'Pip\'s Lost Ball', giver: 'Pip',
@@ -193,6 +209,18 @@ const QUESTS = {
     desc: 'Professor Moss believes the plains hide glowing glyphs that "only reveal themselves to the right kind of light."',
     objectives: [{ id: 'read', text: 'Find and read the hidden glyphs', need: 3, count: () => ['g1', 'g2', 'g3'].filter(g => S.flags['glyph_' + g]).length }, { id: 'tell', text: 'Report to Professor Moss' }],
     rewardText: '90 Farkles', reward: () => Game.give('farkles', 90) },
+  s_farkum: { type: 'side', name: 'Farkum Productions Presents', giver: 'Pixel',
+    desc: 'The giant FARKUM PRODUCTIONS sign in the Neon District is dark. Its six neon letters were scattered across every region you have visited.',
+    objectives: [{ id: 'find', text: 'Find the six FARKUM neon letters', need: 6, count: () => 'FARKUM'.split('').filter(l => S.flags['farkum_' + l]).length }, { id: 'light', text: 'Relight the FARKUM sign' }],
+    rewardText: 'Piece of Heart + Achievement', reward: () => Game.achieve('farkum') },
+  s_peppers: { type: 'side', name: 'Two-Dimensional Spice', giver: 'Chef Lumen',
+    desc: 'Chef Lumen\'s legendary noodles need Gulep Peppers, which only grow in the Dreaming Plains.',
+    objectives: [{ id: 'collect', text: 'Pick Gulep Peppers in the Dreaming Plains', need: 3, count: () => (S.inv.pepper || 0) + (S.flags.peppersGiven || 0) }, { id: 'deliver', text: 'Bring the peppers to Chef Lumen' }],
+    rewardText: 'Piece of Heart', reward: () => {} },
+  s_fortune: { type: 'side', name: 'Clouded Future', giver: 'Madame Glow',
+    desc: 'Madame Glow\'s crystal ball vanished into the Underground. She can\'t see the future without it, which she finds deeply ironic.',
+    objectives: [{ id: 'find', text: 'Find the crystal ball in the Underground' }, { id: 'return', text: 'Return it to Madame Glow' }],
+    rewardText: '70 Farkles + a fortune', reward: () => Game.give('farkles', 70) },
   s_badman: { type: 'side', name: 'Polyester Sightings', giver: 'Glenda',
     desc: 'Glenda is Khummtown\'s biggest Polyester Badman fan. She wants to see someone dress the part.',
     objectives: [{ id: 'jacket', text: 'Get a Polyester Jacket (Wendel\'s shop)' }, { id: 'show', text: 'Wear it and show Glenda' }],
@@ -226,6 +254,11 @@ const ACHIEVEMENTS = {
   colossus:   { name: 'Hymn Breaker', desc: 'Defeat the Hymn Colossus.' },
   scoop:      { name: 'The Big Scoop', desc: 'Return all of David\'s notebook pages.' },
   shepherd:   { name: 'Good Shepherd', desc: 'Rescue the lamb on the island.' },
+  flame:      { name: 'Fired Up', desc: 'Obtain the Flame Projector.' },
+  karaoke:    { name: 'Zue Hua Superstar', desc: 'Sing the house anthem at Zue Hua Karaoke.' },
+  dj:         { name: 'Drop the Bass', desc: 'Defeat DJ Glowbot.' },
+  staticking: { name: 'Grounded', desc: 'Defeat the Static King.' },
+  farkum:     { name: 'Farkum Productions Presents', desc: 'Relight the FARKUM PRODUCTIONS sign.' },
   unique:     { name: 'The Unique One', desc: 'All things are nothing to me.', secret: true }, // never listed until earned
 };
 

@@ -51,6 +51,14 @@ const LOOKS = {
   moss:     { id: 'moss', skin: '#e8c0a0', hair: '#5a7a3a', hairStyle: 'afro', glasses: true, shirt: '#a89060', shirt2: '#e0d8b0', coat: true, pants: '#5a4a3a', beard: '#5a7a3a' },
   tarp:     { id: 'tarp', skin: '#f0d0b0', hair: '#1a1a1a', hairStyle: 'short', shirt: '#8a3ab0', shirt2: '#40e0d0', pants: '#8a3ab0', glasses: '#40e0d0' },
   sleeper:  { id: 'sleeper', skin: '#c8b0e8', hair: '#40e0d0', hairStyle: 'long', shirt: '#e8e0ff', shirt2: '#c070ff', dress: true, eye: '#40e0d0' },
+  // The Neon District
+  volt:     { id: 'volt', skin: '#c89070', hair: '#ff60c0', hairStyle: 'spiky', shirt: '#1a1a2a', shirt2: '#40e0d0', pants: '#2a2a3a', glasses: '#40e0d0' },
+  glow:     { id: 'glow', skin: '#e0c0a0', hair: '#c070ff', hairStyle: 'long', hat: 'bandana', hatColor: '#ffd040', shirt: '#5a2a7a', shirt2: '#ffd040', dress: true, eye: '#c070ff' },
+  lumen:    { id: 'lumen', skin: '#e8c0a0', hair: '#f0f0f0', hat: 'beanie', hatColor: '#f0f0f0', shirt: '#f0f0f0', apron: true, pants: '#3a3a4a', mustache: '#5a3a2a' },
+  pixel:    { id: 'pixel', skin: '#d8a070', hair: '#40e060', hairStyle: 'spiky', hat: 'cap', hatColor: '#ff60c0', shirt: '#3a3aa0', shirt2: '#ffd040', pants: '#2a2a3a', blush: '#f09080' },
+  steve:    { id: 'steve', skin: '#f0d0b0', hair: '#d0d0e0', hairStyle: 'short', shirt: '#b0b0c8', shirt2: '#8a3ab0', pants: '#b0b0c8', glasses: '#c070ff' },
+  bouncer:  { id: 'bouncer', skin: '#8a6040', hair: '#1a1a1a', hairStyle: 'bald', shirt: '#1a1a1a', shirt2: '#40e0ff', pants: '#1a1a1a', glasses: '#1a1a1a' },
+  badman:   { id: 'badman', skin: '#e0d0f0', hair: '#c0c0d8', hat: 'tophat', hatColor: '#c8c8e8', hatBand: '#8a3ab0', shirt: '#c8c8e8', shirt2: '#8a3ab0', coat: true, pants: '#c8c8e8', glasses: '#40e0d0' },
   // vanished citizens
   benny:    { id: 'benny', skin: '#e8b890', hair: '#8a8a8a', hairStyle: 'bald', mustache: '#8a8a8a', shirt: '#6a7a3a', overalls: true, pants: '#4a4a6a' },
   marta:    { id: 'marta', skin: '#f0c8a0', hair: '#b03a2a', hairStyle: 'long', shirt: '#3a8a6a', shirt2: '#6ab08a', dress: true },
@@ -68,6 +76,7 @@ const SPEAKERS = {
   'Watchman Gus': 'gus', 'Rivet': 'rivet', 'Anvil Annie': 'annie', 'Dot': 'dot', 'Penny': 'penny', 'Spray': 'spray', 'Ivy': 'ivy', 'Old Barnacle': 'barnacle', 'Polyester Pete': 'pete',
   'Harold': 'harold', 'Orvel': 'orvel', 'Customer Carl': 'carl', 'Veronica': 'veronica', 'Dusty': 'dusty', 'Trucker Tammy': 'tammy', 'The Mime': 'mime',
   'Shepherd Ula': 'ula', 'Professor Moss': 'moss', 'Mr. Tarp': 'tarp', 'The Sleepwalker': 'sleeper',
+  'DJ Volt': 'volt', 'Madame Glow': 'glow', 'Chef Lumen': 'lumen', 'Pixel': 'pixel', 'Shiny Steve': 'steve', 'The Bouncer': 'bouncer', 'Polyester Badman': 'badman',
   'Benny?': 'benny_echo', 'Marta?': 'marta_echo', 'Ozzie?': 'ozzie_echo', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
 };
 const Y = t => ({ s: 'Yves', t });
@@ -106,6 +115,20 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
+const CUTSCENES_C5 = {
+  staticDown: () => [
+    N('The Static King crackles, sputters... and grounds out with a sad little zap.'),
+    N('Across the district, generator after generator goes dark. Somewhere above, a whole street of neon signs says "oh no" in unison.'),
+    N('Then every screen in the core room flickers on at once. A face appears. Tall. Shiny. A cape that crackles even through a speaker.'),
+    say('Polyester Badman', 'Bravo, little Khumm. BRAVO. You\'ve unplugged my party. How very... ordinary of you.'),
+    say('Polyester Badman', 'But the Big Switch-On never needed ONE district. It needs both worlds, folded flat and pressed together like a perfect crease.'),
+    say('Polyester Badman', 'No more "ordinary." No more "Gulep." Just one world, pressed, shiny and wrinkle-free. Forever.'),
+    say('Polyester Badman', 'Come to my Fortress, if you dare. Dress code: SHINY. You will be hopelessly underdressed.'),
+    N('The screens cut to static.'),
+    Y('...He seems nice.'),
+    { fn: () => { Quests.obj('m14', 'core'); Quests.complete('m14'); Quests.start('m15'); Game.chapter5End(); } },
+  ],
+};
 const CUTSCENES_C4 = {
   colossusDown: () => [
     N('The Colossus\'s hymn falters... and stops. A crack splits its great stone face from crown to chin.'),
@@ -183,7 +206,7 @@ const CUTSCENES = Object.assign({
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4);
+}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4, CUTSCENES_C5);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -225,6 +248,22 @@ const THINGS = {
   },
   slick: () => [N('A heaving wall of purple goo blocks the East Road. Dozens of eyes blink at you, unbothered.'),
     N(S.items.shifter ? 'Thin purple threads trail from it into thin air — as if it\'s being fed from somewhere you can\'t see.' : 'Your sword would just get stuck. Possibly forever.')],
+  lyrics: () => [N('A glittery poster of lyrics: "ZUE HUA PIAO PIAO" — the house anthem.'),
+    N('"Petals drift on the evening tide, / Lanterns glow on the riverside,"'),
+    N('"Zue hua piao piao, the snow comes down, / Softly, softly over the town."')],
+  generator: () => S.flags.neon_boss ? [N('The generator is silent and cold. A sticky note: "OUT OF ORDER — BLAME THE KHUMM KID."')]
+    : [N('A huge generator, thrumming with stolen purple light. A plate reads: "P.B. INDUSTRIES — GULEP CORE MODEL 9. RESERVED FOR THE BIG SWITCH-ON."')],
+  farkumSign: () => {
+    const missing = 'FARKUM'.split('').filter(l => !S.flags['farkum_' + l]);
+    if (S.flags.farkumLit) return [N('FARKUM PRODUCTIONS blazes over the Neon District. Somewhere, a tiny orchestra plays a fanfare.')];
+    if (!missing.length) return [N('You slot the last neon letter into place and step back...'),
+      { fn: () => { S.flags.farkumLit = true; AudioSys.jingle('victory'); Game.shake(0.3, 2); Quests.obj('s_farkum', 'light'); } },
+      N('F-A-R-K-U-M... PRODUCTIONS! The sign roars to life, bathing the whole district in gold.'),
+      N('Behind you, the crowd on Glow Avenue applauds. A small child says "presents..." in an awed whisper.'),
+      { get: 'heartpiece' }, { fn: () => { if (!Quests.has('s_farkum')) Quests.start('s_farkum'); Quests.complete('s_farkum'); } }];
+    return [N('A giant, dark sign that once read FARKUM PRODUCTIONS. Letters missing: ' + missing.join(' ') + '.'),
+      N('They must have been scattered far and wide. Very far. Very wide.'), { fn: () => { if (!Quests.has('s_farkum')) Quests.start('s_farkum'); } }];
+  },
   ghostcar: () => [N('A translucent silver sedan, engine idling. Its licence plate reads "1974." The keys are in the ignition.'),
     { fn: () => { if (!S.flags.carlSeen) { S.flags.carlSeen = true; Quests.obj('s_carl', 'see'); } } }],
   truck: () => [N('A tanker truck stamped "P.B. LOGISTICS." The tank is empty but sticky. Purple sticky.'),
@@ -866,6 +905,77 @@ const NPCS = [
       ['The temple only stands while someone dreams of it. I\'ve been dreaming of it for a very long time.'],
       ['Twin guardians keep its west wing. One sleeps, one wakes. You will need to visit both.'],
     ]) },
+  // =========================================================================
+  // CHAPTER 5 — THE NEON DISTRICT
+  // =========================================================================
+  { id: 'volt', name: 'DJ Volt', look: 'volt', map: 'karaoke', x: 10.5, y: 6.2, dir: 'down',
+    talk: () => {
+      if (Quests.objDone('m14', 'volt')) return cycle('volt_after', [['Still buzzing from that performance! The Underground\'s through the kiosk on the west side.'], ['My brother says the core room hums in B-flat. Everything Gulep hums in B-flat. Coincidence? I am a DJ. There are no coincidences.']]);
+      const boo = [N('The crowd boos. Politely, but firmly.'), say('DJ Volt', 'Rough! Check the lyrics on the wall and try again any time.')];
+      const line = (opts, next) => ({ ask: 'Sing the next line:', opts: opts.map(([label, ok]) => [label, ok ? next : boo]) });
+      return [
+        'Welcome to Zue Hua Karaoke! I\'m DJ Volt. You want into the Underground? My brother runs maintenance down there.',
+        'I\'ll lend you his key — IF you can sing the house anthem: "^Zue Hua Piao Piao^." Lyrics are on the wall if you need them.',
+        { ask: 'Take the mic?', opts: [['Take the mic', [
+          N('The lights dim. The backing track starts — the very melody from your music box at home.'),
+          N('You sing: ♪ "Petals drift on the evening tide..." ♪'),
+          line([['Polyester shines on the other side', false], ['Lanterns glow on the riverside', true], ['Pumps hum low by the gas station side', false]], [
+            line([['Zue hua piao piao, the goo comes round', false], ['Zue hua piao piao, I lost my crown', false], ['Zue hua piao piao, the snow comes down', true]], [
+              line([['Softly, softly over the town', true], ['Shiny, shiny, P.B.\'s in town', false], ['Loudly, loudly, the generators drown', false]], [
+                N('The last note hangs in the air. Silence... then the whole room ERUPTS.'),
+                'INCREDIBLE! You sing like a music box that learned to feel! Here — the maintenance key. The kiosk on the west side of Glow Avenue.',
+                { get: 'mkey' }, { fn: () => { Quests.obj('m14', 'volt'); Game.achieve('karaoke'); } }])])])]],
+          ['Not yet', ['The mic will be waiting. The mic is always waiting.']]] },
+      ];
+    } },
+  { id: 'glow', name: 'Madame Glow', look: 'glow', map: 'neon', x: 21.5, y: 20.2, dir: 'down',
+    talk: () => {
+      if (!Quests.has('s_fortune')) return [
+        'Come, child, let Madame Glow read your— oh. Oh no. My crystal ball. It\'s GONE.',
+        'It rolled down a storm drain into the Underground. I foresaw it, of course. I just didn\'t see it in time.',
+        'It hides from ordinary light. Bring it back, and I\'ll read your future. For free. This once.',
+        { fn: () => Quests.start('s_fortune') }];
+      if (Quests.active('s_fortune') && S.qitems.crystalball) return [
+        'My ball! Let me look... I see... I see a fortress, shining. A tower at its heart. And beyond it, a place with no name.',
+        'At the very end, I see two worlds becoming one — unless someone stands exactly between them.',
+        'That someone is wearing your jacket. Also, you will soon eat noodles. That part is very clear.',
+        { fn: () => { S.qitems.crystalball = false; Quests.obj('s_fortune', 'return'); Quests.complete('s_fortune'); } }];
+      if (Quests.active('s_fortune')) return ['The ball hides from ordinary light. In the Underground\'s maintenance tunnels, perhaps.'];
+      return cycle('glow_after', [['The cards say "beware polyester." The cards ALWAYS say that now.'], ['I see a man named David writing a very long book. Nobody finishes it.']]);
+    } },
+  { id: 'lumen', name: 'Chef Lumen', look: 'lumen', map: 'neon', x: 33.5, y: 11.2, dir: 'down',
+    talk: () => {
+      const n = S.inv.pepper || 0;
+      if (!Quests.has('s_peppers')) return [
+        'My noodle bar is closed! Closed! My signature broth needs ^Gulep Peppers^, and they only grow in the Dreaming Plains.',
+        'The DREAMING Plains. I can\'t go there. I don\'t even dream. Bring me three, and I\'ll make it worth your while.',
+        { fn: () => Quests.start('s_peppers') }];
+      if (Quests.active('s_peppers') && n >= 3) return [
+        'Three perfect peppers! Spicy in two dimensions at once! Stand back — this broth is going to be TRANSCENDENT.',
+        { fn: () => { S.inv.pepper -= 3; S.flags.peppersGiven = 3; Quests.obj('s_peppers', 'deliver'); } }, { get: 'heartpiece' },
+        { fn: () => Quests.complete('s_peppers') }, 'On the house. Also, a bowl of noodles. Madame Glow said you\'d be eating some.'];
+      if (Quests.active('s_peppers')) return ['You have ' + n + ' of 3 peppers. They grow on the purple side of the Plains — you know, the dreamy one.'];
+      return cycle('lumen_after', [['Business is booming. Literally. One pepper too many.'], ['The generators going dark was the best thing that ever happened to my rice cooker.']]);
+    } },
+  { id: 'pixel', name: 'Pixel', look: 'pixel', map: 'neon', x: 17.5, y: 11.2, dir: 'down', wander: 1,
+    talk: () => cycle('pixel', [
+      ['I\'m the arcade champion. Undefeated. Also the only player. Still counts.'],
+      ['See that giant dark sign? It used to say FARKUM PRODUCTIONS. Somebody scattered the letters all over the world. Like, ALL over.', 'I heard one\'s in the canal in the Industrial District. One\'s in some junkyard behind rocks. One only shows up in a magic lantern\'s light. Wild, right?'],
+      ['Polyester Badman\'s guys came through and took all the generator power. Now my high score is in the DARK. Do you know how sad that is?'],
+    ]) },
+  { id: 'steve', name: 'Shiny Steve', look: 'steve', map: 'neon', x: 23.5, y: 4.2, dir: 'down',
+    talk: () => cycle('steve', [
+      ['Halt. This is the VIP entrance to the Polyester Fortress. You are not VIP. You are not even P.'],
+      ['The force-field only opens for the truly shiny. Mr. Badman says that\'s a metaphor. I think it\'s about laundry.'],
+      ...(Quests.has('m15') ? [['He... INVITED you? Ugh. Fine. But the force-field is still on. Come back when you\'re shinier. (Chapter 6.)']] : []),
+    ]) },
+  { id: 'bouncer', name: 'The Bouncer', look: 'bouncer', map: 'neon', x: 35.5, y: 28.2, dir: 'down',
+    talk: () => cycle('bouncer', [['Members only.'], ['Still members only.'], ['...The DJ in the Underground? Glowbot? He used to play here. Then he started playing FOR the generators. Never trust a DJ who plays for machines.']]) },
+  { id: 'david_neon', name: 'David', look: 'david', map: 'neon', x: 28.5, y: 20.2, dir: 'down', cond: () => Quests.has('m14'),
+    talk: () => {
+      if (Quests.active('m14') && !Quests.objDone('m14', 'volt')) return ['Yves! Over here! I\'ve been undercover. In this hat. You didn\'t recognise me, did you? (You did.)', 'The Underground is sealed. But the karaoke DJ\'s brother has the maintenance key. Sing for it! I would, but my voice causes small animals to faint.'];
+      return cycle('david_neon', [['This city is incredible. I\'ve written 40 pages. 39 of them are about the noodles.'], ['If we beat Badman, I\'m calling my book "Pressed: A Polyester Conspiracy." Too much? It\'s too much.'], ['Girtha sent a message: "Tell Yves the Shifter is holding up. Tell David to stop eating my snacks." I don\'t know what she means.']]);
+    } },
 ];
 function rescueSteps(key, name) {
   return [

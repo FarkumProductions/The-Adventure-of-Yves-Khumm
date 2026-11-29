@@ -18,7 +18,7 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapters 1–4 + the Gulep Dimension)
+## What's in this build (Chapters 1–5 + the Gulep Dimension)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -58,6 +58,14 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - Boss **The Hymn Colossus**: dodge its telegraphed hand slams, then grapple the jewel on its forehead while it glows to drag it down, and strike.
 - Side quests: *The Big Scoop* (David Netanyahu's notebook pages, scattered across both worlds), *The Lamb on the Island* (grapple a lamb), *Glyph Rubbings* (lantern-revealed glyphs). New NPCs include Mr. Tarp of P.B. Logistics.
 
+### Chapter 5: The Neon District
+- A night-time city lit by real light sources (street lamps, neon signs, humming Gulep generators), with its own synthwave music.
+- **Zue Hua Karaoke**: sing the house anthem by picking each next lyric. The lyrics are on the wall, so it is solvable without guessing. This is the path to the Underground.
+- **The Neon Underground**: subway trains are timed hazards with warning lights, and the dungeon has dark tunnels (Lantern), grapple pits, polyester curtains and fire torches. Item: the **Flame Projector**. It burns curtains and bushes, lights fire torches and roasts enemies.
+- Miniboss **DJ Glowbot**: smash its speakers with the Hammer, and roll through its sound waves. Boss **The Static King**: burn away his insulating polyester cape, then strike, while dodging telegraphed lightning.
+- **Polyester Badman** makes his first appearance and reveals the Big Switch-On.
+- Side quests: *Farkum Productions Presents* (six neon letters hidden across every region, using every earlier tool, to relight the giant FARKUM sign), *Two-Dimensional Spice* (peppers from the Dreaming Plains), *Clouded Future* (a crystal ball only lantern light reveals).
+
 ## Project layout
 ```
 index.html              entry point
@@ -66,7 +74,7 @@ js/core/                util, bitmap font, input, audio engine
 js/config/              audio-config.js (MUSIC SLOTS), tracks.js (chiptunes)
 js/gfx/                 procedural pixel-art sprites and tiles
 js/world/               maps.js, npcs.js (dialogue), quests.js (items/quests/achievements)
-js/game/                entities (+ -gulep, -industrial, -gasstation, -plains), dialogue, save, ui, game
+js/game/                entities (+ -gulep, -industrial, -gasstation, -plains, -neon), dialogue, save, ui, game
 js/main.js              boot + loop + responsive layout
 music/ sfx/             put your own audio files here
 ```
@@ -74,7 +82,7 @@ music/ sfx/             put your own audio files here
 ## Adding real Farkum Productions music
 Edit `js/config/audio-config.js`. Every slot defaults to an original chiptune; set `file` to use a recording, e.g.
 `dirty_deckhand: { file: 'music/dirty_deckhand.mp3', synth: 'deckhand', volume: 1 }`.
-Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `gulep_overworld`, and others. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
+Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `neon`, `underground`, `gulep_overworld`, and others. Zue Hua Karaoke plays the `zue_hua_piao_piao` slot. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
@@ -84,4 +92,4 @@ Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_h
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
 ## Roadmap
-Neon District (Flame Projector), Polyester Fortress, The Unknown and the remaining dungeons, following the development booklet.
+Polyester Fortress (Ancient Boots), The Unknown and the remaining dungeons, following the development booklet.

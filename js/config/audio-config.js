@@ -36,6 +36,8 @@ const MUSIC_CONFIG = {
   sunken:       { file: null, synth: 'sunken',  volume: 1 },    // Sunken Gas Station dungeon
   plains:       { file: null, synth: 'plains',  volume: 1 },    // Gulep Plains (waking world)
   temple:       { file: null, synth: 'temple',  volume: 1 },    // Gulep Temple dungeon
+  neon:         { file: null, synth: 'neon',    volume: 1 },    // Neon District
+  underground:  { file: null, synth: 'underground', volume: 1 }, // Neon Underground dungeon
   // (The Gas Station region itself plays the "gas_station_incantation" Farkum slot below.)
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 

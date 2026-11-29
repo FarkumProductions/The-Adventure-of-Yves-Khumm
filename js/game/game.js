@@ -230,6 +230,14 @@ const Game = {
       UI.banner('VICTORY!', 'Grindgut gutters out');
       this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
       this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
+    } else if (kind === 'neon_mini') {
+      S.flags.und_mini = true; this.achieve('dj');
+      UI.banner('VICTORY!', 'DJ Glowbot has left the building');
+    } else if (kind === 'neon_boss') {
+      S.flags.neon_boss = true; this.achieve('staticking');
+      UI.banner('VICTORY!', 'The Static King is grounded');
+      this.add(new Pickup(29 * TILE + 8, 7 * TILE + 14, 'heart_container', { id: 'hc_under', pop: true }));
+      this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.staticDown())));
     } else if (kind === 'warden') {
       S.flags[S.world === 'gulep' ? 'warden_g' : 'warden_o'] = true;
       if (S.flags.warden_o && S.flags.warden_g) { this.achieve('wardens'); UI.banner('VICTORY!', 'Both Wardens rest at last'); }
@@ -269,6 +277,14 @@ const Game = {
     this.whenFree(() => {
       AudioSys.jingle('victory');
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
+    });
+  },
+  chapter5End() {
+    if (S.flags.chapter5) return;
+    S.flags.chapter5 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 5 COMPLETE', ['The Neon Underground', '', 'The generators are dark, and Polyester Badman has', 'finally shown his face — and sent an invitation.', '', 'Still to find: six neon letters across the world,', 'Gulep peppers, and one very lost crystal ball.', '', 'Chapter 6: The Polyester Fortress — coming soon.'], () => this.autosave());
     });
   },
   chapter4End() {
@@ -469,6 +485,11 @@ const Game = {
 
   // ------------------------------------------------------------------ items
   give(item, n = 1) {
+    if (/^neon[A-Z]$/.test(item)) {
+      S.flags['farkum_' + item[4]] = true;
+      if (!Quests.has('s_farkum')) Quests.start('s_farkum');
+      return;
+    }
     switch (item) {
       case 'farkles': S.farkles = Math.min(9999, S.farkles + n); break;
       case 'heartpiece': S.heartPieces++; if (S.heartPieces >= 4) { S.heartPieces -= 4; S.maxHp += 2; S.hp = S.maxHp; this.achieve('hearts'); } break;
@@ -484,6 +505,9 @@ const Game = {
       case 'cog': S.inv.cog = (S.inv.cog || 0) + n; break;
       case 'cap': S.inv.cap = (S.inv.cap || 0) + n; break;
       case 'page': S.inv.page = (S.inv.page || 0) + n; break;
+      case 'pepper': S.inv.pepper = (S.inv.pepper || 0) + n; break;
+      case 'mkey': S.qitems.mkey = true; S.flags.subwayOpen = true; break;
+      case 'crystalball': S.qitems.crystalball = true; Quests.obj('s_fortune', 'find'); break;
       case 'lamb': S.qitems.lamb = true; break;
       case 'ring': case 'nightpass': S.qitems[item] = true; if (item === 'nightpass') S.keys[this.mapId + '_boss'] = 1; break;
       default:
@@ -491,13 +515,14 @@ const Game = {
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
         if (item === 'boomerang') Quests.obj('m2', 'treasure');
         if (item === 'hammer') { Quests.obj('m8', 'hammer'); this.achieve('hammer'); }
+        if (item === 'flame') { Quests.obj('m14', 'flame'); this.achieve('flame'); }
         if (item === 'grapple') { Quests.obj('m12', 'grapple'); this.achieve('grapple'); }
         if (item === 'lantern') { Quests.obj('m10', 'lantern'); this.achieve('lantern'); this.lanternOn = true; S.flags.lanternOn = true; }
     }
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb'];
+    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb', 'flame', 'mkey', 'crystalball'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
@@ -507,7 +532,7 @@ const Game = {
       { n: 'You got ' + name + '!' },
       { n: def.desc },
       { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
-      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'grapple') UI.toast('Grappling Device equipped! Aim at posts to cross gaps.', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'flame') UI.toast('Flame Projector equipped! Burn curtains, light fire torches.', 'quest'); if (item === 'grapple') UI.toast('Grappling Device equipped! Aim at posts to cross gaps.', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
     ];
   },
   collectPickup(p) {
@@ -519,8 +544,11 @@ const Game = {
       case 'heart': this.heal(2); AudioSys.sfx('heart'); break;
       case 'goo': this.give('goo'); AudioSys.sfx('pickup'); UI.toast('Gulep Goo +1  (' + S.inv.goo + ' total)'); break;
       case 'cog': S.inv.cog = (S.inv.cog || 0) + 1; AudioSys.sfx('pickup'); UI.toast('Cog +1  (' + S.inv.cog + ' total)'); break;
+      case 'pepper': this.give('pepper'); AudioSys.sfx('pickup'); UI.toast('Gulep Pepper +1  (' + S.inv.pepper + ')', 'obj'); break;
       case 'cap': S.inv.cap = (S.inv.cap || 0) + 1; AudioSys.sfx('key'); UI.toast('Gulep Cola cap! (' + S.inv.cap + '/4)', 'obj'); break;
-      default: big();
+      default:
+        if (/^neon[A-Z]$/.test(p.item)) { this.give(p.item); AudioSys.jingle('secret'); UI.toast('Neon letter "' + p.item[4] + '" found! (' + 'FARKUM'.split('').filter(l => S.flags['farkum_' + l]).length + '/6)', 'quest'); break; }
+        big();
     }
   },
   drop(x, y, kind) {
@@ -553,7 +581,10 @@ const Game = {
     }
     if (changed) { this.mm[this.mapKey] = null; S.explored[this.mapKey] = Array.from(this.explore).join(''); }
   },
-  tileColor(ch) {
+  tileColor(ch, theme) {
+    const TH = { industrial: { '.': '#8a8578', ',': '#8a8578', '=': '#3a3a42', 'T': '#4a3a2a' }, desert: { '.': '#d8b878', ',': '#c8a868', '=': '#3a3a42', 'T': '#3a8a4a', 'C': '#b0603a' },
+      neon: { '.': '#2a2434', ',': '#3a2a4a', '=': '#1e1a26', 'B': '#3a2a5a' }, plains: { '.': '#7ab08a', ',': '#8ab09a', 'T': '#8a5ac0', '#': '#8a809a' } };
+    if (theme && TH[theme] && TH[theme][ch]) return TH[theme][ch];
     return ({ '.': '#4a9a3a', ',': '#5aaa40', '=': '#c9a46a', ':': '#b4aea4', 'T': '#1f5a26', 't': '#16401c', 'h': '#1f5a26', 'b': '#2f7a32', 'r': '#8a8a94',
       '~': '#3a7bd5', 'd': '#a87a4a', 'F': '#8b5a2b', 'C': '#8a6a4a', 'c': '#1a1020', 'B': '#c05a40', 'D': '#6a3a1e', 'f': '#7ab4f8', 'g': '#9a4ad0', '*': '#7a5a30',
       '#': this.map && this.map.theme === 'factory' ? '#3a404c' : '#2b263d', '_': this.map && this.map.theme === 'factory' ? '#7a808e' : '#6a6488',
@@ -572,7 +603,7 @@ const Game = {
     const [c, x] = U.makeCanvas(map.w, map.h);
     for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
       if (!isExp(tx, ty)) continue;
-      const col = this.tileColor(map.tile(tx, ty));
+      const col = this.tileColor(map.tile(tx, ty), map.theme);
       if (col) { x.fillStyle = col; x.fillRect(tx, ty, 1, 1); }
     }
     if (map.world === 'gulep') Tiles.recolor(x, 0, 0, map.w, map.h);

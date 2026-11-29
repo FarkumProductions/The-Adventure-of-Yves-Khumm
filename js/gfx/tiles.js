@@ -26,6 +26,7 @@ const Tiles = (() => {
     'H': { n: 'brick', s: 1, p: 1 }, 'S': { n: 'scrap', s: 1, p: 1 }, 'e': { n: 'barrels', s: 1, p: 1 }, 'I': { n: 'rails' },
     'y': { n: 'crackedbrick', s: 1, p: 1, crack: 1 }, 'p': { n: 'pipe', s: 1, p: 1 }, 'O': { n: 'oil' },
     '3': { n: 'pit', s: 1, w: 1 },
+    'U': { n: 'curtain', s: 1, p: 1, burn: 1 },
     '7': { n: 'spectral', s: 1, w: 1, a: 1, lantern: 1 }, '9': { n: 'veil', s: 1, p: 1, a: 1, lantern: 1 },
     '6': { n: 'convR', a: 1, conv: [1, 0] }, '4': { n: 'convL', a: 1, conv: [-1, 0] }, '8': { n: 'convU', a: 1, conv: [0, -1] }, '2': { n: 'convD', a: 1, conv: [0, 1] },
   };
@@ -82,6 +83,9 @@ const Tiles = (() => {
     if (map.theme === 'sunken' && sunkenTile(map, ch, tx, ty, px, py)) return;
     if (map.theme === 'plains' && plainsTile(map, ch, tx, ty, px, py)) return;
     if (map.theme === 'temple' && templeTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'neon' && neonTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'subway' && subwayTile(map, ch, tx, ty, px, py)) return;
+    if (ch === 'U') { base(map, px, py, tx, ty); curtain(px, py, tx); return; }
     if (ch === '3') { pit(map, tx, ty, px, py); return; }
     if (sharedIndustrial(map, ch, tx, ty, px, py)) return;
     const up = map.tile(tx, ty - 1), down = map.tile(tx, ty + 1);
@@ -323,7 +327,7 @@ const Tiles = (() => {
     }
     return false;
   }
-  function base(map, px, py, tx, ty) { if (map.theme === 'plains') meadow(px, py, tx, ty); else if (map.theme === 'temple') { R(px, py, 16, 16, '#8a7a8a'); } else if (map.theme === 'desert') sand(px, py, tx, ty); else if (map.theme === 'sunken') { R(px, py, 16, 16, (tx + ty) % 2 ? '#8a9a90' : '#7a8a80'); } else if (map.theme === 'factory') { R(px, py, 16, 16, '#5a5e68'); R(px, py, 16, 1, '#6a6e78'); } else if (map.theme === 'industrial') concrete(px, py, tx, ty); else grass(px, py, tx, ty); }
+  function base(map, px, py, tx, ty) { if (map.theme === 'neon') pavement(px, py, tx, ty); else if (map.theme === 'subway') { R(px, py, 16, 16, '#5a5a64'); R(px, py, 16, 1, '#6a6a74'); } else if (map.theme === 'plains') meadow(px, py, tx, ty); else if (map.theme === 'temple') { R(px, py, 16, 16, '#8a7a8a'); } else if (map.theme === 'desert') sand(px, py, tx, ty); else if (map.theme === 'sunken') { R(px, py, 16, 16, (tx + ty) % 2 ? '#8a9a90' : '#7a8a80'); } else if (map.theme === 'factory') { R(px, py, 16, 16, '#5a5e68'); R(px, py, 16, 1, '#6a6e78'); } else if (map.theme === 'industrial') concrete(px, py, tx, ty); else grass(px, py, tx, ty); }
   // ---------------- desert theme (The Gas Station) ----------------
   function sand(px, py, tx, ty) {
     R(px, py, 16, 16, '#d8b878');
@@ -350,6 +354,59 @@ const Tiles = (() => {
         return true;
       }
       case 'B': case 'D': sand(px, py, tx, ty); return true;
+    }
+    return false;
+  }
+  // ---------------- neon theme (The Neon District) ----------------
+  function pavement(px, py, tx, ty) {
+    R(px, py, 16, 16, '#2a2434'); R(px, py, 16, 1, '#342e40'); R(px, py, 1, 16, '#342e40');
+    if (U.hash(tx, ty, 5) > 0.8) R(px + 4, py + 6, 6, 1, '#1e1a28');
+  }
+  function curtain(px, py, tx) {
+    R(px, py, 16, 16, '#6a2a90');
+    for (let x = 0; x < 16; x += 4) { R(px + x, py, 2, 16, '#9a4ac0'); R(px + x + 1, py, 1, 16, '#d080f0'); }
+    R(px, py, 16, 2, '#40e0d0'); R(px, py + 14, 16, 2, '#4a1a6a');
+  }
+  function neonTile(map, ch, tx, ty, px, py) {
+    switch (ch) {
+      case '.': pavement(px, py, tx, ty); return true;
+      case ',': pavement(px, py, tx, ty); { const c = ['#ff60c0', '#40e0d0', '#ffd040'][Math.floor(U.hash(tx, ty, 9) * 3)]; R(px + 3, py + 8, 9, 3, '#1a1622'); R(px + 4, py + 9, 6, 1, c); R(px + 6, py + 10, 3, 1, U.shade(c, 0.6)); } return true;
+      case '=': {
+        R(px, py, 16, 16, '#1e1a26');
+        for (let i = 0; i < 3; i++) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 9) * 15), 1, 1, '#2a2434');
+        if (map.tile(tx, ty + 1) === '=' && map.tile(tx, ty - 1) !== '=' && tx % 2 === 0) R(px + 2, py + 15, 10, 1, '#ff60c0');
+        if (map.tile(tx + 1, ty) === '=' && map.tile(tx - 1, ty) !== '=' && ty % 2 === 0) R(px + 15, py + 2, 1, 10, '#40e0d0');
+        return true;
+      }
+      case 'b': pavement(px, py, tx, ty); R(px + 3, py + 5, 10, 10, '#1a1a1a'); R(px + 4, py + 4, 8, 9, '#2a2a30'); R(px + 7, py + 2, 2, 3, '#2a2a30'); R(px + 5, py + 6, 2, 2, '#4a4a54'); return true;
+      case 'B': case 'D': pavement(px, py, tx, ty); return true;
+    }
+    return false;
+  }
+  // ---------------- subway theme (The Neon Underground) ----------------
+  function subwayTile(map, ch, tx, ty, px, py) {
+    const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
+    switch (ch) {
+      case '#': case '+': case 'x': {
+        const face = !get(down).s || down === '3';
+        if (!face && ch === '#') { R(px, py, 16, 16, '#16141e'); return true; }
+        R(px, py, 16, 16, '#e8ece8');
+        for (let y = 0; y < 12; y += 3) R(px, py + y + 2, 16, 1, '#c8ccc8'); for (let x = 0; x < 16; x += 4) R(px + x, py, 1, 12, '#c8ccc8');
+        R(px, py + 6, 16, 2, (Math.floor(tx / 20) + Math.floor(ty / 11)) % 2 ? '#ff60c0' : '#40c0d0');
+        R(px, py + 12, 16, 4, '#3a3a44'); R(px, py + 12, 16, 1, '#5a5a64');
+        if (ch === '+') R(px + 3, py + 2, 10, 3, '#3a2a3a');
+        if (ch === 'x') { R(px + 4, py + 1, 2, 3, '#101018'); R(px + 6, py + 4, 2, 4, '#101018'); R(px + 9, py + 7, 3, 1, '#101018'); }
+        return true;
+      }
+      case '_': case '!': case 'i':
+        R(px, py, 16, 16, '#5a5a64'); R(px, py, 16, 1, '#6a6a74');
+        if (U.hash(tx, ty, 3) > 0.85) R(px + 5, py + 8, 3, 2, '#4a4a54');
+        if (map.tile(tx, ty + 1) === 'I') { R(px, py + 13, 16, 3, '#e0c030'); for (let x = 0; x < 16; x += 4) R(px + x, py + 14, 2, 1, '#3a3a44'); }
+        if (map.tile(tx, ty - 1) === 'I') { R(px, py, 16, 3, '#e0c030'); }
+        if (get(up).s && up !== '3' && up !== 'I') R(px, py, 16, 2, '#2a2a34');
+        if (ch === '!') for (let s2 = 0; s2 < 4; s2++) { R(px + 1, py + s2 * 4, 14, 3, U.shade('#a8acb8', 1 - s2 * 0.12)); R(px + 1, py + s2 * 4 + 3, 14, 1, '#16141e'); }
+        if (ch === 'i') { R(px + 4, py, 8, 15, '#c8ccd8'); R(px + 4, py, 2, 15, '#ffffff'); R(px + 10, py, 2, 15, '#8a8a94'); R(px + 3, py + 12, 10, 4, '#3a3a44'); R(px + 4, py + 5, 8, 2, '#40c0d0'); }
+        return true;
     }
     return false;
   }
@@ -650,7 +707,7 @@ const Tiles = (() => {
           ctx.fillStyle = 'rgba(16,24,28,' + (0.55 + Math.sin(t * 5 + a.ty) * 0.15) + ')'; ctx.fillRect(px, py, 16, 16);
           ctx.fillStyle = 'rgba(160,255,240,0.5)'; for (let i = 0; i < 4; i++) ctx.fillRect(px + ((i * 5 + Math.floor(t * 10)) % 15), py + ((i * 7 + Math.floor(t * 6)) % 15), 1, 2);
         }
-      } else if (a.ch === '+' && map.theme === 'sunken') {
+      } else if (a.ch === '+' && (map.theme === 'sunken' || map.theme === 'subway')) {
         const on = Math.sin(t * 17 + a.tx * 3) > -0.6;
         ctx.fillStyle = on ? '#ff60c0' : '#5a2a4a'; ctx.fillRect(px + 3, py + 3, 10, 3); if (on) { ctx.fillStyle = '#ffd0f0'; ctx.fillRect(px + 4, py + 4, 8, 1); }
       } else if (a.ch === '%' && map.theme === 'factory') {

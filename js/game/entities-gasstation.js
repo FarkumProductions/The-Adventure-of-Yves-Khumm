@@ -13,7 +13,7 @@ class Brazier extends TileObj {
   constructor(o) { super(o); this.solid = true; this.hb = { x: -6, y: -10, w: 12, h: 10 }; this.t = Math.random() * 3; this.lit = !!(o.id && S.flags[o.id]); }
   update(dt) {
     this.t += dt;
-    if (!this.lit && Game.lanternOn && U.dist(this.x, this.y, Game.player.x, Game.player.y) < 26) this.light();
+    if (!this.lit && !this.o.fire && Game.lanternOn && U.dist(this.x, this.y, Game.player.x, Game.player.y) < 26) this.light();
   }
   light() {
     this.lit = true; if (this.o.id && !this.o.temp) S.flags[this.o.id] = true;
@@ -31,8 +31,8 @@ class Brazier extends TileObj {
     ctx.fillStyle = '#5a5e68'; ctx.fillRect(px - 5, py - 11, 10, 4); ctx.fillStyle = '#3a3e48'; ctx.fillRect(px - 2, py - 7, 4, 7); ctx.fillRect(px - 4, py - 2, 8, 2);
     if (this.lit) {
       const f = Math.sin(this.t * 18) > 0 ? 1 : 0;
-      ctx.fillStyle = '#40e0d0'; ctx.fillRect(px - 4, py - 18 - f, 8, 7 + f);
-      ctx.fillStyle = '#c0fff0'; ctx.fillRect(px - 2, py - 16 - f, 4, 5 + f);
+      ctx.fillStyle = this.o.fire ? '#ff7020' : '#40e0d0'; ctx.fillRect(px - 4, py - 18 - f, 8, 7 + f);
+      ctx.fillStyle = this.o.fire ? '#ffd040' : '#c0fff0'; ctx.fillRect(px - 2, py - 16 - f, 4, 5 + f);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(px - 1, py - 13, 2, 2);
     }
   }
