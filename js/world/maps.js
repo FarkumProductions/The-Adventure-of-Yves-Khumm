@@ -90,6 +90,8 @@ function buildKhummtown(world) {
   // bush ring hiding the meadow Shift Pad
   [[50, 17], [51, 17], [52, 17], [50, 18], [52, 18], [50, 19], [51, 19], [52, 19]].forEach(([x, y]) => g[y][x] = 'b');
   g[18][51] = '.';
+  // rocks guarding a cache (Industrial Hammer)
+  [[42, 10], [44, 10], [43, 9], [43, 11]].forEach(([x, y]) => g[y][x] = 'r');
   const roadOpen = !!S.flags.roadOpen;
   if (roadOpen) { g[23][58] = '='; g[24][58] = '='; }
 
@@ -124,7 +126,7 @@ function buildKhummtown(world) {
       { x: 10, y: 31, locked: 'Old Mabel\'s house. A note on the door: "On the porch. Always on the porch."' },
       { x: 17, y: 31, locked: 'Pip\'s house. From inside: "PIP? Is that you? Don\'t track goo in!"' },
       { x: 26, y: 34, locked: 'Khummtown Post. CLOSED — "Postman\'s back went Gulep."' },
-      ...(roadOpen ? [{ x: 59, y: 23, h: 2, card: true }] : []),
+      ...(roadOpen ? [{ x: 59, y: 23, h: 2, to: 'industrial', tx: 3, ty: 24.6, dir: 'right' }] : []),
     ],
     objects: [
       { type: 'fountain', x: 30, y: 21 },
@@ -141,6 +143,7 @@ function buildKhummtown(world) {
       { type: 'pickup', id: 'frag_meadow', item: 'fragment', x: 38, y: 6 },
       { type: 'lectern', x: 55, y: 3 },
       { type: 'chest', id: 'island_hp', x: 51, y: 39, item: 'heartpiece' },
+      { type: 'chest', id: 'meadow_cache', x: 43, y: 10, item: 'farkles', n: 100 },
       { type: 'slick', x: 56, y: 22, w: 2, h: 4, cond: () => !S.flags.slickGone },
       ...pads,
     ],
@@ -356,7 +359,7 @@ function buildLab() {
 function buildCave() {
   const B = MapBuild, W = 60, H = 33;
   const g = B.grid(W, H, '0');
-  const rooms = [[1, 2], [1, 1], [2, 1], [2, 0], [0, 1], [0, 0], [1, 0]];
+  const rooms = [[1, 2], [1, 1], [2, 1], [2, 0], [0, 1], [0, 0], [1, 0], [0, 2]];
   rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
   const vOpen = (rx, ry) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0 + 9, y0 + 10, 2, 2, '_'); };
   const hOpen = (rx, ry) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0 + 19, y0 + 4, 2, 3, '_'); };
@@ -365,7 +368,9 @@ function buildCave() {
   // torches on top walls
   rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; g[y0][x0 + 4] = '+'; g[y0][x0 + 15] = '+'; });
   // entrance: decor pool, pillars, cracked wall (future hammer secret)
-  B.rect(g, 33, 28, 4, 2, '%'); g[29][24] = 'i'; g[25][36] = 'i'; g[27][20] = 'x';
+  B.rect(g, 33, 28, 4, 2, '%'); g[29][24] = 'i'; g[25][36] = 'i'; g[27][20] = 'x'; g[27][19] = 'x';
+  // secret room (0,2), behind the cracked wall
+  B.rect(g, 3, 24, 2, 2, '%'); g[29][15] = 'i'; g[24][15] = 'i';
   // hub: crystal island in moat
   [[35, 12], [36, 12], [37, 12], [35, 13], [37, 13], [35, 14], [36, 14], [37, 14]].forEach(([x, y]) => g[y][x] = '%');
   // east: pillars
@@ -408,6 +413,8 @@ function buildCave() {
       // secret room
       { type: 'chest', id: 'cave_c_shanty', x: 4, y: 3, item: 'shanty' },
       { type: 'pickup', id: 'hp_cave', item: 'heartpiece', x: 15, y: 2 },
+      { type: 'chest', id: 'cave_c_secret', x: 9, y: 26, item: 'heartpiece' },
+      { type: 'sign', x: 12, y: 30, text: 'Scratched into the stone: "G.K. WAS HERE. THE GOO WAS HERE FIRST."\nThe handwriting looks a lot like Girtha\'s. A much younger Girtha.' },
       // boss room
       { type: 'gate', id: 'shutBoss', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
       { type: 'cocoon', x: 22, y: 2, cond: () => !F(S).davidFreed },
@@ -452,3 +459,232 @@ const REGIONS = [
   { id: 'neon', name: 'Neon District', x: 2, y: 1 },
   { id: 'unknown', name: 'The Unknown', x: 2, y: 0 },
 ];
+
+
+// ===========================================================================
+// CHAPTER 2 — THE INDUSTRIAL DISTRICT (overworld, 60x44)
+// ===========================================================================
+function buildIndustrial() {
+  const W = 60, H = 44, B = MapBuild;
+  const g = B.grid(W, H, '.');
+  const R = U.rng(9090);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R() < 0.06) g[y][x] = ',';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 57 || y > 41) g[y][x] = 'H';
+  B.rect(g, 0, 23, 2, 2, '=');                               // west gate from Khummtown
+  B.rect(g, 2, 23, 56, 2, '=');                              // main road
+  B.rect(g, 24, 13, 2, 24, '=');                             // north-south road
+  B.rect(g, 2, 35, 40, 2, '=');                              // warehouse road
+  // factory yard + fence
+  B.rect(g, 27, 3, 1, 17, 'F'); B.rect(g, 50, 3, 1, 17, 'F'); B.rect(g, 27, 19, 24, 1, 'F');
+  B.rect(g, 37, 19, 3, 4, '=');
+  B.rect(g, 29, 12, 6, 1, 'p'); [[30, 16], [31, 16], [47, 13], [47, 14], [29, 17]].forEach(([x, y]) => g[y][x] = 'e'); [[45, 17], [46, 17], [33, 18]].forEach(([x, y]) => g[y][x] = 'S');
+  // hidden courtyard (The Dirty Deckhand pub) behind a cracked brick wall
+  B.rect(g, 13, 2, 1, 10, 'H'); B.rect(g, 2, 12, 12, 1, 'H'); g[7][13] = 'y'; g[8][13] = 'y';
+  [[11, 3], [11, 4], [3, 10]].forEach(([x, y]) => g[y][x] = 'e');
+  // loading conveyor in front of warehouses 1 & 2
+  B.rect(g, 3, 34, 19, 1, '6');
+  // canal
+  B.rect(g, 2, 39, 56, 2, '~');
+  // rail yard + tunnel pocket
+  B.rect(g, 41, 33, 16, 1, 'I');
+  B.rect(g, 51, 27, 1, 6, 'S'); B.rect(g, 53, 27, 1, 6, 'S'); B.rect(g, 51, 27, 3, 1, 'S');
+  B.rect(g, 52, 28, 1, 5, '.'); g[28][52] = '!';
+  [[44, 28], [45, 28], [56, 29], [56, 30], [48, 37], [55, 36]].forEach(([x, y]) => g[y][x] = 'S');
+  [[42, 30], [42, 31]].forEach(([x, y]) => g[y][x] = 'e');
+  // scraggly trees & shrubs
+  [[21, 4], [17, 6], [19, 10], [5, 25], [12, 27], [36, 26], [56, 20], [52, 15]].forEach(([x, y]) => g[y][x] = 'T');
+  [[16, 21], [17, 21], [38, 31], [39, 31], [22, 31], [46, 21], [3, 20]].forEach(([x, y]) => g[y][x] = 'b');
+  [[44, 25], [8, 37], [33, 21]].forEach(([x, y]) => g[y][x] = 'O');
+  const buildings = [
+    { x: 28, y: 3, w: 22, h: 8, door: 10, roof: '#4a4e58', wall: '#7a6a5a', windows: [2, 5, 15, 18], sign: 'ABANDONED FACTORY', chimney: true },
+    { x: 3, y: 3, w: 7, h: 5, door: 3, roof: '#3a2a20', wall: '#6a4a30', windows: [1, 5], sign: 'THE DIRTY DECKHAND', signColor: '#e0b060' },
+    { x: 4, y: 14, w: 7, h: 5, door: 3, roof: '#5a6a7a', wall: '#9a8a7a', windows: [1, 5], sign: 'RIVET\'S' },
+    { x: 4, y: 28, w: 8, h: 6, door: 3, roof: '#6a6e78', wall: '#8a7a6a', windows: [1, 6], sign: 'WH 1' },
+    { x: 13, y: 28, w: 8, h: 6, door: 3, roof: '#6a6e78', wall: '#8a7a6a', windows: [1, 6], sign: 'WH 2' },
+    { x: 27, y: 28, w: 8, h: 6, door: 3, roof: '#5a5e68', wall: '#8a6a5a', windows: [1, 6], sign: 'WAREHOUSE 3' },
+  ];
+  buildings.forEach(b => { B.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
+  return {
+    id: 'industrial', name: 'Industrial District', subtitle: 'Smokestacks, steel and something humming', region: 'industrial', type: 'overworld', theme: 'industrial', music: 'industrial', outside: 'H', world: 'ordinary',
+    rows: B.rows(g), buildings,
+    musicZones: [
+      { x: 2, y: 2, w: 11, h: 10, slot: 'dirty_deckhand' },
+      ...(S.flags.noiseOff ? [] : [{ x: 25, y: 26, w: 12, h: 9, slot: 'polyester_badman' }]),
+      { x: 28, y: 11, w: 22, h: 8, slot: 'dungeon' },
+    ],
+    warps: [
+      { x: 0, y: 23, h: 2, to: 'khummtown', tx: 56.5, ty: 24.6, dir: 'left' },
+      { x: 52, y: 28, to: 'factory', tx: 30, ty: 31, dir: 'up' },
+      { x: 30, y: 33, to: 'warehouse', tx: 10, ty: 9.6, dir: 'up' },
+      { x: 6, y: 7, to: 'pub', tx: 10, ty: 9.6, dir: 'up' },
+      { x: 38, y: 10, locked: 'The factory\'s front doors are chained shut. A sign: "CLOSED DUE TO GOO. TRESPASSERS WILL BE GOO\'D."' },
+      { x: 7, y: 18, locked: 'Rivet\'s Garage. A note: "I\'M OUTSIDE. I\'M ALWAYS OUTSIDE."' },
+      { x: 7, y: 33, locked: 'Warehouse 1. Locked. It smells of rubber and regret.' },
+      { x: 16, y: 33, locked: 'Warehouse 2. Locked. Something inside is ticking. Politely.' },
+    ],
+    objects: [
+      { type: 'sign', x: 3, y: 22, text: 'INDUSTRIAL DISTRICT\nWelcome! Wear a hard hat. Wear two.' },
+      { type: 'sign', x: 36, y: 21, text: 'ABANDONED FACTORY ▲\nShut down "temporarily" since the Goo Incident.' },
+      { type: 'sign', x: 50, y: 34, text: 'RAIL YARD\nOld loading tunnel below. Cart crossing. Mind the brakes.' },
+      { type: 'sign', x: 26, y: 37, text: 'WAREHOUSE ROW\nNo loitering. No dancing. (Warehouse 3, we mean you.)' },
+      { type: 'poster', id: 'p1', x: 22, y: 14, text: 'TONIGHT ONLY: THE GAS STATION INCANTATION.\nPump 4. Midnight. Bring exact change.' },
+      { type: 'poster', id: 'p2', x: 41, y: 25, text: 'HAVE YOU HEARD THE INCANTATION?\nThe attendant knows. The pumps know. Your car already knows.' },
+      { type: 'poster', id: 'p3', x: 20, y: 37, text: 'LOST: ONE GAS STATION.\nLast seen humming, east of here. Reward: unleaded.' },
+      { type: 'lever', id: 'cart_brake', x: 45, y: 30, brake: true, msg: 'With a clunk, the rail cart\'s brakes release.' },
+      { type: 'cart', id: 'tunnelcart', x: 52, y: 33, brake: 'cart_brake' },
+      { type: 'vent', x: 24, y: 27, period: 3, phase: 0 }, { type: 'vent', x: 25, y: 27, period: 3, phase: 0 },
+      { type: 'vent', x: 24, y: 30, period: 3, phase: 1.5 }, { type: 'vent', x: 25, y: 30, period: 3, phase: 1.5 },
+      { type: 'chest', id: 'pub_yard', x: 10, y: 10, item: 'farkles', n: 40 },
+    ],
+    enemies: [
+      { t: 'gearbot', x: 32, y: 15 }, { t: 'gearbot', x: 42, y: 16 }, { t: 'gearbot', x: 37, y: 13 }, { t: 'turret', x: 44, y: 12 },
+      { t: 'rustrat', x: 12, y: 22 }, { t: 'rustrat', x: 20, y: 38 }, { t: 'rustrat', x: 46, y: 36 }, { t: 'rustrat', x: 55, y: 26 },
+      { t: 'slime', x: 33, y: 26 }, { t: 'slime', x: 16, y: 25 }, { t: 'gearbot', x: 48, y: 29 },
+    ],
+    onLoad() {
+      S.discovered.region_industrial = true;
+      if (Quests.active('m7')) { Quests.obj('m7', 'go'); Quests.complete('m7'); }
+      if (Quests.done('m7') && !Quests.has('m8')) Quests.start('m8');
+    },
+    landmarks: [
+      { id: 'factory', x: 38, y: 8, label: 'Abandoned Factory', icon: 'house' },
+      { id: 'tunnel', x: 52, y: 28, label: 'Loading Tunnel', icon: 'dungeon' },
+      { id: 'wh3', x: 30.5, y: 31, label: 'Warehouse 3', icon: 'house' },
+      { id: 'rivet', x: 7, y: 17, label: 'Rivet\'s Garage', icon: 'shop' },
+      { id: 'railyard', x: 48, y: 33, label: 'Rail Yard', icon: 'star' },
+      { id: 'canal', x: 30, y: 39.5, label: 'The Canal', icon: 'water' },
+      { id: 'pub', x: 6, y: 5, label: 'The Dirty Deckhand', icon: 'star' },
+    ],
+  };
+}
+function buildWarehouse() {
+  return interior('warehouse', 'Warehouse 3', [
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWnWWWWWWWWWWWWWnWWW',
+    'WXXooooXXoooooooooXW',
+    'WooooooooooooooooooW',
+    'WooXXooooXXoooXXoooW',
+    'WooXXooooXXoooXXoooW',
+    'WooooooooooooooooooW',
+    'WoooXXooooooXXoooooW',
+    'WooooooooooooooooooW',
+    'WooooooooooooooooooW',
+    'WWWWWWWWWvvWWWWWWWWW'], {
+    region: 'industrial', wallColor: '#8a7a6a', dark: 0.3, music: S.flags.noiseOff ? 'dungeon' : 'polyester_badman',
+    warps: [{ x: 9, y: 10, w: 2, to: 'industrial', tx: 30.5, ty: 34.6, dir: 'down' }],
+    objects: [{ type: 'jukebox', x: 16, y: 2, talk: 'jukeboxWH', isOn: () => !S.flags.noiseOff }, { type: 'chest', id: 'wh3_chest', x: 1, y: 3, item: 'farkles', n: 25 }],
+    enemies: [{ t: 'gearbot', x: 6, y: 6 }, { t: 'gearbot', x: 13, y: 8 }, { t: 'rustrat', x: 16, y: 6 }, { t: 'rustrat', x: 4, y: 9 }],
+    reads: { '1,2': 'Crates of "Polyester Badman" action figures. Every single one is facing the wall.', '7,2': 'Crates stamped "P.B. — HANDLE WITH STATIC."', '18,2': 'An empty crate. Something shiny was in here. It left.' },
+  });
+}
+function buildPub() {
+  return interior('pub', 'The Dirty Deckhand', [
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWLLWWnWWWWnWWWWLLWW',
+    'WXooooooooooooooooXW',
+    'WooooooooooooooooooW',
+    'WoKKKKKKKKoooooooooW',
+    'WooooooooooooooooooW',
+    'WoqoqoqoooooQqoooooW',
+    'WooooooooooooooooooW',
+    'WXoooooooooooooooPoW',
+    'WooooooooooooooooooW',
+    'WWWWWWWWWvvWWWWWWWWW'], {
+    region: 'industrial', wallColor: '#7a5a3a', music: 'dirty_deckhand', onLoad: () => Game.achieve('last_orders'),
+    warps: [{ x: 9, y: 10, w: 2, to: 'industrial', tx: 6.5, ty: 8.6, dir: 'down' }],
+    objects: [{ type: 'jukebox', x: 16, y: 2, talk: 'jukeboxPub' }],
+    reads: {
+      '2,1': 'Bottles labelled "BILGE," "MORE BILGE," and "BILGE (PREMIUM)."', '3,1': 'A ship in a bottle. The ship is also drinking.',
+      '16,1': 'A framed photo of a man in a bandana flexing on a dock. Signed: "TO MESELF. — THE D.D."', '17,1': 'A shelf of tankards. One has teeth marks.',
+      '12,6': 'A table carved with initials. "D.N. + NOBODY" — David has been here.', '1,2': 'A barrel of something that sloshes the wrong way.',
+    },
+  });
+}
+
+// ===========================================================================
+// CHAPTER 2 DUNGEON — THE ABANDONED FACTORY (3x3 rooms)
+//   (0,0) Peg Store    (1,0) FURNACE (boss)   (2,0) Pass Office (heavy lever)
+//   (0,1) Foreman      (1,1) Hub              (2,1) Gearbot Gallery
+//   (0,2) Steam Hall   (1,2) Loading Dock     (2,2) Conveyor Floor
+// ===========================================================================
+function buildFactory() {
+  const B = MapBuild, W = 60, H = 33;
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); vOpen(2, 0); hOpen(0, 2); hOpen(1, 2); hOpen(0, 1); hOpen(1, 1);
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  // loading dock: a conveyor to cross, pillars
+  B.rect(g, 23, 27, 14, 1, '6'); g[24][24] = 'i'; g[24][35] = 'i'; g[30][24] = 'i'; g[30][35] = 'i';
+  // conveyor floor: belts push you back west
+  B.rect(g, 44, 25, 12, 5, '4');
+  // hub: molten channels
+  B.rect(g, 22, 13, 4, 2, '%'); B.rect(g, 34, 13, 4, 2, '%');
+  // gallery: north passage sealed by a cracked wall
+  B.rect(g, 49, 10, 2, 2, 'x');
+  g[13][46] = 'i'; g[18][53] = 'i';
+  // pass office: molten pit with a single conveyor bridge to the platform
+  B.rect(g, 52, 1, 7, 8, '%'); B.rect(g, 54, 1, 3, 1, '_'); B.rect(g, 55, 2, 1, 7, '2');
+  // boss room: pillars
+  g[2][22] = 'i'; g[2][37] = 'i';
+  // steam hall pipes
+  B.rect(g, 1, 23, 3, 1, 'p');
+  const F = () => S.flags;
+  const vents = [];
+  [[14, 0], [10, 1.0], [6, 2.0]].forEach(([x, ph]) => { for (let y = 23; y <= 31; y++) vents.push({ type: 'vent', x, y, period: 3, phase: ph, on: 1.1 }); });
+  return {
+    id: 'factory', name: 'Abandoned Factory', subtitle: 'Shut down. Mostly.', region: 'industrial', type: 'dungeon', theme: 'factory', music: 'factory', rooms: true, dark: 0.35, outside: '0',
+    rows: B.rows(g),
+    convFlip: (tx, ty) => { const rx = Math.floor(tx / 20), ry = Math.floor(ty / 11); return (rx === 2 && ry === 2 && !!S.flags.fac_lever_a) || (rx === 2 && ry === 0 && !!S.flags.fac_lever_b); },
+    warps: [{ x: 29, y: 32, w: 2, to: 'industrial', tx: 52.5, ty: 29.8, dir: 'down' }],
+    objects: [
+      { type: 'sign', x: 28, y: 24, text: 'SAFETY BOARD: "0 DAYS SINCE LAST GOO INCIDENT."\nSomeone has scratched underneath: "-3 DAYS?"' },
+      ...vents,
+      { type: 'chest', id: 'fac_key1', x: 2, y: 27, item: 'key' },
+      { type: 'lever', id: 'fac_lever_a', x: 42, y: 24, msg: 'Clunk! The conveyor belts reverse direction.' },
+      { type: 'chest', id: 'fac_key2', x: 57, y: 27, item: 'key' },
+      { type: 'lockdoor', id: 'fac_lock1', x: 20, y: 15, w: 1, h: 3 },
+      { type: 'lockdoor', id: 'fac_lock2', x: 39, y: 15, w: 1, h: 3 },
+      { type: 'bossdoor', id: 'fac_boss', x: 29, y: 11, w: 2, h: 1 },
+      { type: 'sign', x: 32, y: 12, text: 'FURNACE ROOM ▲\nAUTHORISED PERSONNEL ONLY. FACTORY PASS REQUIRED.' },
+      { type: 'gate', id: 'fShutW', x: 19, y: 15, w: 1, h: 3, open: () => !Game.roomLock },
+      { type: 'chest', id: 'fac_c_hammer', x: 9, y: 13, item: 'hammer', big: true, appear: () => F().fac_miniboss },
+      { type: 'peg', x: 9, y: 11 }, { type: 'peg', x: 10, y: 11 },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(y => ({ type: 'peg', x: 6, y })), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(y => ({ type: 'peg', x: 12, y })),
+      { type: 'chest', id: 'fac_hp', x: 3, y: 2, item: 'heartpiece' },
+      { type: 'chest', id: 'fac_f50', x: 16, y: 2, item: 'farkles', n: 50 },
+      { type: 'lever', id: 'fac_lever_b', x: 44, y: 3, heavy: true, msg: 'With a mighty CLANG, the conveyor reverses!' },
+      { type: 'lever', id: 'fac_lever_b', x: 56, y: 1, heavy: true, msg: 'With a mighty CLANG, the conveyor reverses!' },
+      { type: 'chest', id: 'fac_pass', x: 54, y: 1, item: 'bosskey', big: true },
+      { type: 'vent', x: 55, y: 4, period: 2.4, phase: 0, on: 0.8 }, { type: 'vent', x: 55, y: 7, period: 2.4, phase: 1.2, on: 0.8 },
+      { type: 'gate', id: 'fShutBoss', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+      { type: 'valve', x: 23, y: 6 }, { type: 'valve', x: 36, y: 6 }, { type: 'valve', x: 30, y: 8 },
+      { type: 'pickup', id: 'hc_factory', item: 'heart_container', x: 29, y: 6, cond: () => F().fac_boss },
+    ],
+    enemies: [
+      { t: 'gearbot', x: 25, y: 25 }, { t: 'gearbot', x: 34, y: 29 },
+      { t: 'rustrat', x: 16, y: 28 },
+      { t: 'turret', x: 57, y: 24 },
+      { t: 'gearbot', x: 26, y: 18 },
+      { t: 'klank', x: 9.5, y: 16.5, cond: () => !F().fac_miniboss },
+      { t: 'gearbot', x: 8, y: 4 }, { t: 'gearbot', x: 14, y: 7 },
+      { t: 'gearbot', x: 45, y: 14 }, { t: 'gearbot', x: 52, y: 18 }, { t: 'gearbot', x: 55, y: 13 }, { t: 'turret', x: 57, y: 12 }, { t: 'turret', x: 42, y: 20 },
+      { t: 'gearbot', x: 46, y: 6 }, { t: 'rustrat', x: 48, y: 8 },
+      { t: 'grindgut', x: 30, y: 4.4, cond: () => !F().fac_boss },
+    ],
+    landmarks: [{ id: 'fac_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onRoomEnter(key) {
+      if (key === '1,2') Quests.obj('m8', 'tunnel');
+      if (key === '0,1' && !S.flags.fac_miniboss) { Game.lockRoom('miniboss'); UI.banner('FOREMAN KLANK', 'He never takes a break'); }
+      if (key === '1,0' && !S.flags.fac_boss) { Game.lockRoom('boss'); UI.banner('GRINDGUT', 'The Gulep Furnace'); }
+    },
+  };
+}
+MAPS.industrial = buildIndustrial;
+MAPS.warehouse = buildWarehouse;
+MAPS.pub = buildPub;
+MAPS.factory = buildFactory;
+REGIONS.find(r => r.id === 'industrial').built = true;

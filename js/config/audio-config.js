@@ -31,6 +31,8 @@ const MUSIC_CONFIG = {
   gulep:        { file: null, synth: 'gulep',   volume: 1 },
   gulep_overworld: { file: null, synth: 'gulepworld', volume: 1 }, // Gulep Khummtown
   shop:         { file: null, synth: 'house',   volume: 1 },
+  industrial:   { file: null, synth: 'industrial', volume: 1 }, // Industrial District
+  factory:      { file: null, synth: 'factory', volume: 1 },    // Abandoned Factory dungeon
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 
   // ---- Farkum Productions slots ----

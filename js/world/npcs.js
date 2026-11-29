@@ -28,6 +28,16 @@ const LOOKS = {
   lou:      { id: 'lou', skin: '#e0b088', hair: '#8a6a4a', hat: 'cap', hatColor: '#c8a040', beard: '#8a6a4a', shirt: '#6a8a3a', overalls: true, pants: '#3a5a9a' },
   tess:     { id: 'tess', skin: '#d8a070', hair: '#3a2010', hairStyle: 'ponytail', shirt: '#e06080', pants: '#4a4a7a', blush: '#f09080' },
   clem:     { id: 'clem', skin: '#f2c49a', hair: '#a06030', hairStyle: 'short', shirt: '#5a7aa0', pants: '#3a3a3a', mustache: '#a06030' },
+  // Industrial District
+  gus:      { id: 'gus', skin: '#d8a880', hair: '#6a6a6a', hat: 'cap', hatColor: '#2a3a5a', shirt: '#3a4a6a', shirt2: '#e0c030', pants: '#2a2a34', mustache: '#8a8a8a' },
+  rivet:    { id: 'rivet', skin: '#c89070', hair: '#2a1a1a', hairStyle: 'ponytail', hat: 'bandana', hatColor: '#c04030', shirt: '#4a6a8a', overalls: true, pants: '#3a4a6a', goggles: true },
+  annie:    { id: 'annie', skin: '#e8b890', hair: '#a03a1a', hairStyle: 'bun', shirt: '#8a4a2a', apron: true, pants: '#3a2a1a', blush: '#e08070' },
+  dot:      { id: 'dot', skin: '#f0c8a0', hair: '#f0d060', hat: 'cap', hatColor: '#f0c020', shirt: '#e07020', shirt2: '#f0f0f0', pants: '#3a4a6a' },
+  penny:    { id: 'penny', skin: '#d8a070', hair: '#3a2a1a', hairStyle: 'long', shirt: '#5a8a5a', apron: true, pants: '#4a3a2a', glasses: true },
+  spray:    { id: 'spray', skin: '#f2c49a', hair: '#40c0a0', hairStyle: 'spiky', shirt: '#2a2a34', shirt2: '#ff60a0', pants: '#4a4a7a' },
+  ivy:      { id: 'ivy', skin: '#c89070', hair: '#1a1a1a', hat: 'beanie', hatColor: '#3a6a3a', shirt: '#e0c030', shirt2: '#3a3a3a', pants: '#3a3a4a' },
+  barnacle: { id: 'barnacle', skin: '#c89870', hair: '#e0e0e0', hairStyle: 'bald', beard: '#e0e0e0', shirt: '#2a3a5a', apron: true, pants: '#2a2a34' },
+  pete:     { id: 'pete', skin: '#f0c8a0', hair: '#c8a040', hairStyle: 'spiky', shirt: '#8a3ab0', shirt2: '#40e0d0', pants: '#d8d8e8', glasses: '#ff80c0' },
   // vanished citizens
   benny:    { id: 'benny', skin: '#e8b890', hair: '#8a8a8a', hairStyle: 'bald', mustache: '#8a8a8a', shirt: '#6a7a3a', overalls: true, pants: '#4a4a6a' },
   marta:    { id: 'marta', skin: '#f0c8a0', hair: '#b03a2a', hairStyle: 'long', shirt: '#3a8a6a', shirt2: '#6ab08a', dress: true },
@@ -42,6 +52,7 @@ const SPEAKERS = {
   'Postman Duggan': 'duggan', 'Dr. Quill': 'quill', 'Rosalind': 'rosalind', 'Guard Brunt': 'brunt', 'Tibbs': 'tibbs', 'Oskar': 'oskar',
   'Dirty Deckhand': 'deckhand', 'Hooded Stranger': 'stranger', 'Benny Coil': 'benny', 'Marta Fenn': 'marta', 'Ozzie': 'ozzie',
   'Echo Girtha': 'girtha_echo', 'Melted Mayor': 'mayor_echo', 'Violet Deckhand': 'deckhand_echo', 'Hollow Wendel': 'wendel_echo',
+  'Watchman Gus': 'gus', 'Rivet': 'rivet', 'Anvil Annie': 'annie', 'Dot': 'dot', 'Penny': 'penny', 'Spray': 'spray', 'Ivy': 'ivy', 'Old Barnacle': 'barnacle', 'Polyester Pete': 'pete',
   'Benny?': 'benny_echo', 'Marta?': 'marta_echo', 'Ozzie?': 'ozzie_echo', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
 };
 const Y = t => ({ s: 'Yves', t });
@@ -80,7 +91,17 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
-const CUTSCENES = {
+const CUTSCENES_C2 = {
+  furnaceDown: () => [
+    N('The furnace groans, sputters, and goes cold. The purple glow drains from its eyes.'),
+    N('Wedged between the grates of the firebox is a crate of perfectly preserved machine parts.'),
+    { get: 'parts' },
+    Y('Industrial parts. Girtha\'s going to cry. Or build a death ray. Possibly both.'),
+    N('Scratched into the lid: "PROPERTY OF P.B. — DO NOT BURN." Someone was feeding this furnace goo... and taking what it made.'),
+    { fn: () => Game.autosave() },
+  ],
+};
+const CUTSCENES = Object.assign({
   davidFreed: () => [
     N('The Gulep cocoon shudders... and bursts!'),
     { fn: () => Game.freeDavid() },
@@ -126,7 +147,7 @@ const CUTSCENES = {
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-};
+}, CUTSCENES_C2);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -168,6 +189,15 @@ const THINGS = {
   },
   slick: () => [N('A heaving wall of purple goo blocks the East Road. Dozens of eyes blink at you, unbothered.'),
     N(S.items.shifter ? 'Thin purple threads trail from it into thin air — as if it\'s being fed from somewhere you can\'t see.' : 'Your sword would just get stuck. Possibly forever.')],
+  jukeboxWH: () => S.flags.noiseOff ? [N('The jukebox is silent now. The silence feels faintly synthetic.')] : [
+    N('A battered jukebox, cranked to maximum. The label reads: "POLYESTER BADMAN — EXTENDED SYNTHETIC MIX."'),
+    N('Someone has wired it to play forever. Every Gearbot in the room bobs along.'),
+    { ask: 'Switch it off?', opts: [
+      ['Switch it off', [{ fn: () => { S.flags.noiseOff = true; Game.map.music = 'dungeon'; Game.updateMusic(); if (Quests.active('s_noise')) Quests.obj('s_noise', 'source'); AudioSys.sfx('door'); } },
+        N('You yank the plug. The music dies with a sad electronic sigh. Somewhere, very far away, someone shiny feels a disturbance.')]],
+      ['Leave it playing', [N('You let it play. It is, admittedly, a banger.')]]] }],
+  jukeboxPub: () => [N('The jukebox plays a sea shanty. A filthy one. You recognise it — it\'s the Dirty Deckhand\'s song, complete with the missing verse.'),
+    N('A sticker on the side: "SONG REQUESTS: NO."')],
   cocoon: () => [N('David is sealed inside a pulsing Gulep cocoon. He\'s... snoring?')],
   cracked: () => [N('A cracked section of wall. Cold air whistles through. Something heavy might break it.')],
   locked: () => [N('A locked door with a keyhole. You need a Small Key.')],
@@ -237,6 +267,17 @@ const NPCS = [
           { fn: () => { Quests.complete('m5'); Quests.start('m6'); } }];
         return cycle('girtha_m5', [['The seam is in Murmur Cave, in the big chamber where you found David. Use the jar on it.'], ['Don\'t drop that jar. It\'s the only one. I made it from a pickle jar and ambition.']]);
       }
+      if (Quests.active('m8') && S.qitems.parts) return [
+        'You got them! Gears, coils, a flux regulator — no wait, that\'s a toaster part. Still useful.',
+        'Hang on. What\'s this?',
+        N('Wrapped around one of the coils is a strip of impossibly shiny fabric. Stamped on it: "P.B."'),
+        'Polyester. High-grade. Stamped P.B. ...You don\'t think—',
+        Y('Polyester Badman.'),
+        'He\'s REAL? And he\'s been running a goo-powered furnace to make parts? For WHAT?',
+        'Whatever he\'s building, the Gulep follows him. And listen to this — Tibbs\'s fragments hum at the same pitch as that "Gas Station Incantation" everyone keeps talking about.',
+        'The gas station past the Industrial District. That\'s our next stop. I\'ll get these parts into the Shifter. You get some rest. Ha. Just kidding. Go.',
+        { fn: () => { S.qitems.parts = false; Quests.obj('m8', 'parts'); Quests.complete('m8'); Quests.start('m9'); Game.chapter2End(); } }];
+      if (Quests.active('m8')) return cycle('girtha_m8', [['The factory\'s sealed? Then find another way in. Factories always have a back door. Usually a smelly one.'], ['If you find anything heavy in there, BRING IT. Heavy things solve problems.']]);
       if (Quests.active('m6')) return cycle('girtha_m6', [
         ['Shift Pads: stand on one and use the Shifter. Coming back works anywhere that isn\'t blocked on our side.'],
         ['The goo on the East Road is being fed from the other side. Follow the purple.'],
@@ -529,6 +570,106 @@ const NPCS = [
     talk: () => cycle('marta', [['Admiral Whiskers was furious. Worth it. Thank you, Yves.'], ['No more mushroom picking for me. The mushrooms know my name now.']]) },
   { id: 'ozzie', name: 'Ozzie', look: 'ozzie', map: 'khummtown', x: 23.5, y: 33, dir: 'down', wander: 2, cond: () => !!S.flags.rescued_ozzie,
     talk: () => cycle('ozzie', [['I told everyone you\'re a ghost hunter. Is that okay?'], ['Mum made meatloaf. I ate three plates. I\'m never going purple again.']]) },
+  // =========================================================================
+  // CHAPTER 2 — INDUSTRIAL DISTRICT
+  // =========================================================================
+  { id: 'gus', name: 'Watchman Gus', look: 'gus', map: 'industrial', x: 38.5, y: 21.2, dir: 'down',
+    talk: () => {
+      if (Quests.active('m8') && !Quests.objDone('m8', 'gus')) return [
+        'Whoa there. Nobody goes in the factory. Not since the Goo Incident. I watch the gate. That\'s my whole job. Watching.',
+        Y('I need parts from inside. For Girtha Khumm.'),
+        'Girtha? Oh, she\'s alright. Fixed my kettle once. It still screams, but in a GOOD way.',
+        'Front doors are chained. But there\'s the old ^loading tunnel^ down in the rail yard, south-east. A cart\'s parked over the hatch.',
+        'The cart\'s brakes are locked. Brake lever\'s by the signal box. Ivy works the yard — she\'ll show you.',
+        'And kid? Something in there still runs the furnace. Nobody\'s fed it in months. It feeds itself.',
+        { fn: () => Quests.obj('m8', 'gus') }];
+      return cycle('gus', [['Watching. Still watching. Very good at it.'], ['The furnace light comes on at night. Purple. Factories shouldn\'t glow purple.'], ['Old Foreman Klank used to run the floor. Big fella. Mostly metal. Never took a break. Never took a hint.']]);
+    } },
+  { id: 'ivy', name: 'Ivy', look: 'ivy', map: 'industrial', x: 47.5, y: 31.6, dir: 'left',
+    talk: () => cycle('ivy', [
+      ['Rail yard\'s closed. Well, the rails are open. The yard is closed. It\'s complicated.'],
+      ['Brake lever for the tunnel cart is right there by the signal box. Give it a whack — swords work fine. Then push the cart along the rails.'],
+      ['Carts only roll on rails. Physics. Or union rules. One of those.'],
+    ]) },
+  { id: 'rivet', name: 'Rivet', look: 'rivet', map: 'industrial', x: 8.5, y: 20.2, dir: 'down',
+    talk: () => {
+      const n = S.inv.cog || 0;
+      if (!Quests.has('s_cogs')) return [
+        'You\'ve got a boomerang? Purple one? Let me see. Hm. Hmm! Nice balance, terrible range.',
+        'Bring me ^5 cogs^ and I\'ll tune it so it flies twice as far. Gearbots are packed with cogs. Smash \'em open.',
+        { fn: () => Quests.start('s_cogs') }];
+      if (Quests.active('s_cogs')) {
+        if (n >= 5) return ['Five beautiful cogs! Hand me that boomerang... a little filing, a little spin...',
+          { fn: () => { S.inv.cog -= 5; S.flags.cogsGiven = 5; S.flags.longBoom = true; Quests.complete('s_cogs'); AudioSys.jingle('item'); } },
+          N('Your Gulep Boomerang now flies much farther!'), 'There. Throw it at something far away and feel smug.'];
+        return ['You\'ve got ' + n + ' of 5 cogs. Gearbots in the factory yard drop them. Don\'t let them hit you with the flat bit.'];
+      }
+      return cycle('rivet_after', [['How\'s the boomerang? Flying? Good. If it ever stops coming back, that\'s a YOU problem.'], ['I keep my garage locked so I have to work outside. Builds character.']]);
+    } },
+  { id: 'annie', name: 'Anvil Annie', look: 'annie', map: 'industrial', x: 17.5, y: 18.6, dir: 'down',
+    talk: () => {
+      if (S.swordLvl >= 2) return cycle('annie_after', [['How\'s my blade treating you? Hit something for me.'], ['I hammer metal all day. You hammer goo. We\'re basically colleagues.']]);
+      const intro = Quests.has('s_blade') ? [] : ['That sword of yours. Is that a CURTAIN ROD? Sharpened out of spite? I respect it. I\'m also offended by it.',
+        'I can reforge it into something that hits twice as hard. ^100 Farkles and 3 cogs^. Cogs for the hilt mechanism. Don\'t ask.', { fn: () => Quests.start('s_blade') }];
+      return [...intro, { ask: 'Reforge the Farkum Blade? (100F + 3 cogs)', opts: [
+        ['Reforge it!', [{ fn: () => {
+          if (S.farkles < 100 || (S.inv.cog || 0) < 3) { Dialogue.push([say('Anvil Annie', 'You\'re short. ' + (S.farkles < 100 ? 'Farkles. ' : '') + ((S.inv.cog || 0) < 3 ? 'Cogs.' : ''))]); AudioSys.sfx('error'); return; }
+          S.farkles -= 100; S.inv.cog -= 3; S.swordLvl = 2; Quests.obj('s_blade', 'pay'); Quests.complete('s_blade'); Game.achieve('sharp');
+          Dialogue.push([N('CLANG. CLANG. CLANG. Annie works the blade until it rings like a bell.'), { fn: () => AudioSys.jingle('item') }, N('The Farkum Blade II! Your sword now deals double damage.'), say('Anvil Annie', 'Still a curtain rod. But now it\'s a DANGEROUS curtain rod.')]);
+        } }]],
+        ['Not now', [say('Anvil Annie', 'The anvil will wait. Anvils are patient.')]]] }];
+    } },
+  { id: 'dot', name: 'Dot', look: 'dot', map: 'industrial', x: 22.5, y: 26.6, dir: 'down', wander: 2,
+    talk: () => {
+      if (!Quests.has('s_noise')) return [
+        'Every night there\'s this NOISE from ^Warehouse 3^. Synthetic. Shiny. Rhythmic. Like a disco built out of raincoats.',
+        'Nobody\'s been in there for weeks. Would you check it out? I haven\'t slept since Tuesday.',
+        { fn: () => Quests.start('s_noise') }];
+      if (Quests.active('s_noise') && Quests.objDone('s_noise', 'source')) return [
+        'It stopped! I can hear myself think again. It\'s mostly about sandwiches, but still.',
+        'A Polyester Badman jukebox? In a warehouse full of P.B. crates? That\'s... weird. And honestly a little bit cool.',
+        { fn: () => { Quests.obj('s_noise', 'tell'); Quests.complete('s_noise'); } }];
+      if (Quests.active('s_noise')) return ['Warehouse 3. South side, by the road. Follow the terrible music.'];
+      return cycle('dot_after', [['Slept twelve hours. Dreamed of nothing. It was AMAZING.'], ['The crates in Warehouse 3 all say P.B. My boss says not to ask. So I\'m asking you.']]);
+    } },
+  { id: 'penny', name: 'Penny', look: 'penny', map: 'industrial', x: 12.5, y: 21.4, dir: 'down',
+    talk: () => {
+      const buy = (item, price, label) => [label + ' — ' + price + 'F', [{ fn: () => {
+        if (S.farkles < price) { Dialogue.push([say('Penny', 'Not enough Farkles, hon.')]); AudioSys.sfx('error'); return; }
+        S.farkles -= price; AudioSys.sfx('coin'); Dialogue.push([{ get: item }, say('Penny', 'Pleasure doing business.')]);
+      } }]];
+      return [cycle('penny', [['Penny\'s Parts & Provisions! Everything a hard-working hero needs.'], ['Back again? I like a regular.']])[0],
+        { ask: 'What\'ll it be? You have ' + S.farkles + ' Farkles.', opts: [buy('tonic', 18, 'Gulep Tonic'), buy('stew', 14, 'Hearty Stew'), ['Nothing', [say('Penny', 'Suit yourself.')]]] }];
+    } },
+  { id: 'spray', name: 'Spray', look: 'spray', map: 'industrial', x: 21.5, y: 16, dir: 'down',
+    talk: () => {
+      const n = ['p1', 'p2', 'p3'].filter(k => S.flags['poster_' + k]).length;
+      if (!Quests.has('s_posters')) return [
+        'Yo. You seen the posters? "The ^Gas Station Incantation^." Somebody\'s been pasting them all over the district at night.',
+        'Not me. I do art. Those are... vibes. Weird vibes. Read them all and tell me what they say. There\'s three.',
+        { fn: () => Quests.start('s_posters') }];
+      if (Quests.active('s_posters') && n >= 3) return [
+        Y('Pump 4, midnight, exact change. The attendant knows. And the gas station is lost — last seen humming, east of here.'),
+        'Pump 4. Midnight. HUMMING. That\'s the creepiest thing I\'ve ever heard and I paint on factories at 3am.',
+        'Here — for the legwork. If you go out there, take a picture. Actually don\'t. Pictures of that place come out purple.',
+        { fn: () => { Quests.obj('s_posters', 'tell'); Quests.complete('s_posters'); } }];
+      if (Quests.active('s_posters')) return ['You\'ve read ' + n + ' of 3. They\'re on boards around the district. Big, ugly, can\'t miss \'em.'];
+      return cycle('spray_after', [['I painted a mural of you. You\'re fighting a giant sandwich. Artistic licence.'], ['Polyester Badman, gas stations, purple goo... this district has the best conspiracy theories.']]);
+    } },
+  // ---------- The Dirty Deckhand (hidden pub) ----------
+  { id: 'barnacle', name: 'Old Barnacle', look: 'barnacle', map: 'pub', x: 5.5, y: 3, dir: 'down',
+    talk: () => cycle('barnacle', [
+      ['Well, blow me down. A customer who found the door. Most folk walk right past that cracked old wall.', 'Welcome to ^The Dirty Deckhand^. Named after the finest, filthiest sailor never to see the sea.'],
+      ['The Deckhand? Aye, he drinks here when he\'s not on his dock. Says the pond is "the sea, but shy."'],
+      ['You fixed his shanty? Then your drinks are free. We only serve bilge. But free bilge!'],
+      ['Strange folk came through here last month. Shiny folk. Squeaky when they walked. Paid in cogs.'],
+    ]) },
+  { id: 'pete', name: 'Polyester Pete', look: 'pete', map: 'pub', x: 14.5, y: 7.4, dir: 'left',
+    talk: () => cycle('pete', [
+      ['You believe in ^Polyester Badman^? I do. I\'ve SEEN him. Seven feet tall. Shiny as a wet seal. Static you can hear.'],
+      ['He\'s got a fortress, you know. The Polyester Fortress. Out past the neon lights. Nobody who goes in comes out un-ironed.'],
+      ['These clothes? Tribute. One hundred percent synthetic. I\'m a fire hazard and I\'m PROUD.'],
+    ]) },
 ];
 function rescueSteps(key, name) {
   return [

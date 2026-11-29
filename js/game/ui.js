@@ -460,12 +460,13 @@ const UI = {
     slot('k_frag', 70, 71, 'fragment', (S.inv.fragment || 0) > 0 || S.flags.fragsGiven, S.inv.fragment || 0, null);
     slot('k_goo', 96, 71, 'goo', (S.inv.goo || 0) > 0 || S.achievements.first_goo, S.inv.goo || 0, null);
     slot('k_hp', 122, 71, 'heartpiece', true, S.heartPieces + '/4', null);
-    Font.draw(ctx, 'SPECIAL', 160, 62, '#9ad8ff');
-    const special = ['ball', 'letter', 'shanty', 'jar', 'seam', 'jacket', 'book'].filter(k => S.qitems[k]);
-    special.forEach((it, i) => slot('q_' + it, 160 + i * 26, 71, it, true, null, () => {
+    slot('k_cog', 148, 71, 'cog', (S.inv.cog || 0) > 0 || S.flags.cogsGiven, S.inv.cog || 0, null);
+    Font.draw(ctx, 'SPECIAL', 178, 62, '#9ad8ff');
+    const special = ['ball', 'letter', 'shanty', 'jar', 'seam', 'parts', 'jacket', 'book'].filter(k => S.qitems[k]);
+    special.forEach((it, i) => slot('q_' + it, 178 + i * 24, 71, it, true, null, () => {
       if (it === 'jacket') { S.outfit = S.outfit === 'poly' ? 'normal' : 'poly'; UI.toast(S.outfit === 'poly' ? 'Polyester Jacket: ON. You crackle with static.' : 'Back to the classic red jacket.'); }
     }));
-    if (!special.length) Font.draw(ctx, '(none yet)', 160, 78, '#6a6080');
+    if (!special.length) Font.draw(ctx, '(none yet)', 178, 78, '#6a6080');
     // stats
     UI.panel(ctx, 222, 22, 94, 46, true);
     Font.draw(ctx, 'Hearts: ' + (S.hp / 2) + '/' + (S.maxHp / 2), 228, 27, '#ff9aa8');
@@ -596,14 +597,24 @@ const UI = {
     const ids = Object.keys(ACHIEVEMENTS).filter(id => !ACHIEVEMENTS[id].secret || S.achievements[id]);
     const got = ids.filter(id => S.achievements[id]).length;
     Font.draw(ctx, 'ACHIEVEMENTS  ' + got + '/' + ids.length, 12, 26, '#ffd84a');
+    Menu.begin('trophies');
+    const per = Math.ceil(ids.length / 2);
     ids.forEach((id, i) => {
-      const a = ACHIEVEMENTS[id], has = S.achievements[id];
-      const y = 38 + i * 11;
-      ctx.drawImage(Sprites.icon(has ? 'heart_container' : 'key'), 0, 0, 16, 16, 12, y - 1, 9, 9);
-      if (!has) { ctx.fillStyle = 'rgba(12,8,24,0.8)'; ctx.fillRect(12, y - 1, 9, 9); }
-      Font.draw(ctx, has || !a.hidden ? a.name : '???', 28, y, has ? '#ffffff' : '#8a80b0');
-      Font.draw(ctx, has || !a.hidden ? a.desc : 'A hidden achievement.', 120, y, has ? '#c8c0e0' : '#5a5070');
+      const a = ACHIEVEMENTS[id], has = S.achievements[id], col = Math.floor(i / per), row = i % per;
+      Menu.btn('a_' + id, 8 + col * 154, 36 + row * 11, 150, 11, '', null, { aid: id, draw: (c, foc, w) => {
+        if (foc) { c.fillStyle = '#3a2a6a'; c.fillRect(w.x, w.y, w.w, w.h); }
+        c.drawImage(Sprites.icon(has ? 'heart_container' : 'key'), 0, 0, 16, 16, w.x + 2, w.y + 1, 9, 9);
+        if (!has) { c.fillStyle = 'rgba(12,8,24,0.8)'; c.fillRect(w.x + 2, w.y + 1, 9, 9); }
+        Font.draw(c, has || !a.hidden ? a.name : '???', w.x + 15, w.y + 2, has ? '#ffffff' : '#8a80b0');
+      } });
     });
+    Menu.end(ctx);
+    const f = Menu.focused();
+    if (f && f.aid) {
+      const a = ACHIEVEMENTS[f.aid], has = S.achievements[f.aid];
+      ctx.fillStyle = '#0c0818'; ctx.fillRect(8, 166, 304, 12);
+      Font.draw(ctx, has || !a.hidden ? a.desc : 'A hidden achievement.', 12, 168, has ? '#c8f0c8' : '#8a80b0');
+    }
   },
   tabOptions(ctx) { this.settingsScreen(ctx, 24, () => this.closePause()); },
   tabSystem(ctx) {

@@ -69,7 +69,7 @@ class Player extends Ent {
         break;
       case 'attack':
         this.attackT += dt;
-        this.swordHits(this.swordBox(), 1, 'sword');
+        this.swordHits(this.swordBox(), S.swordLvl || 1, 'sword');
         if (this.attackT >= 0.22) {
           if (Input.down('attack')) { this.state = 'charge'; this.chargeT = 0; this.charged = false; }
           else this.state = 'normal';
@@ -84,9 +84,14 @@ class Player extends Ent {
           else this.state = 'normal';
         }
         break;
+      case 'hammer':
+        this.hammerT += dt;
+        if (!this.hammerDone && this.hammerT >= 0.17) { this.hammerDone = true; Game.hammerStrike(this.swordBox(), this); }
+        if (this.hammerT >= 0.4) this.state = 'normal';
+        break;
       case 'spin':
         this.spinT += dt;
-        this.swordHits({ x: this.x - 23, y: this.y - 30, w: 46, h: 42 }, 2, 'spin');
+        this.swordHits({ x: this.x - 23, y: this.y - 30, w: 46, h: 42 }, (S.swordLvl || 1) + 1, 'spin');
         if (this.spinT >= 0.42) this.state = 'normal';
         break;
       case 'roll': {
@@ -117,7 +122,7 @@ class Player extends Ent {
         if (this.pushT > 0.3) {
           const blk = Game.entAhead(this, e => e instanceof Block);
           if (blk && blk.push(this.dir)) this.pushT = 0;
-          const door = Game.entAhead(this, e => e instanceof LockDoor);
+          const door = Game.entAhead(this, e => !!e.tryUnlock);
           if (door) door.tryUnlock(true);
         }
       } else this.pushT = 0;
@@ -139,6 +144,7 @@ class Player extends Ent {
     const it = S.equipped;
     if (!it) { UI.toast('No item equipped — open the menu to equip one.'); AudioSys.sfx('error'); return; }
     if (it === 'shifter') { Game.tryShift(); return; }
+    if (it === 'hammer') { this.state = 'hammer'; this.hammerT = 0; this.hammerDone = false; AudioSys.sfx('swing'); return; }
     if (it === 'boomerang') {
       if (this.boomerang) return;
       const m = Math.hypot(a.x, a.y);
@@ -174,6 +180,7 @@ class Player extends Ent {
       if (e.enemy && Game.inActiveRoom(e) && U.overlap(box, e.box())) { this.hit.add(e); e.hurt(dmg, this.x, this.y - 6, kind, this.dir); }
       else if (e instanceof GooBall && U.overlap(box, e.box())) { e.pop(); }
       else if (e instanceof Crystal && U.overlap(box, e.box())) { this.hit.add(e); e.hit(); }
+      else if (e.hit && e.constructor.name !== 'Crystal' && !e.enemy && U.overlap(box, e.box()) && (e instanceof TileObj)) { this.hit.add(e); e.hit('sword'); }
     }
     Game.cutBushes(box);
   }
@@ -205,7 +212,7 @@ class Player extends Ent {
     }
     if (this.invuln > 0 && this.state !== 'hurt' && Math.floor(this.invuln * 18) % 2 === 0) return;
     const st = this.state;
-    const swinging = st === 'attack' || st === 'charge' || st === 'spin';
+    const swinging = st === 'attack' || st === 'charge' || st === 'spin' || st === 'hammer';
     const pose = swinging ? 'attack' : st === 'hold' ? 'hold' : st === 'hurt' ? 'hurt' : this.interactT > 0 ? 'interact' : 'stand';
     let spr = Sprites.humanoid(this.look, this.dir, this.frame, pose, this.blinkT < 0 && pose === 'stand');
     if (st === 'hurt') spr = Sprites.tint(spr, '#ff5060', this.look.id + this.dir + pose + this.frame);
@@ -232,6 +239,19 @@ class Player extends Ent {
         ctx.beginPath(); ctx.arc(px + 8, py + 12, 19, ang - 1.6, ang); ctx.stroke();
       }
     };
+    if (st === 'hammer') {
+      const p = Math.min(1, this.hammerT / 0.17);
+      const ha = DIR_ANGLE[this.dir] - 2.4 * (1 - p * p) + (this.dir === 'left' ? 0 : 0);
+      const drawHammer = () => {
+        ctx.save(); ctx.translate(px + hand[0], py + hand[1]); ctx.rotate(ha + Math.PI / 2);
+        ctx.drawImage(Sprites.icon('hammer'), -8, -15); ctx.restore();
+      };
+      if (Math.sin(ha) < -0.25) drawHammer();
+      ctx.drawImage(spr, px, py);
+      if (Math.sin(ha) >= -0.25) drawHammer();
+      ctx.globalAlpha = 1;
+      return;
+    }
     const behind = ang !== null && Math.sin(ang) < -0.25;
     if (behind) drawSword();
     if (st === 'roll') {
@@ -253,7 +273,7 @@ class Player extends Ent {
 class Boomerang extends Ent {
   constructor(owner, x, y, vx, vy) {
     super(x, y);
-    this.owner = owner; this.vx = vx; this.vy = vy; this.speed = 215; this.dist = 0; this.maxDist = 118;
+    this.owner = owner; this.vx = vx; this.vy = vy; this.speed = 215; this.dist = 0; this.maxDist = S.flags.longBoom ? 180 : 118;
     this.ret = false; this.carry = []; this.rot = 0; this.sndT = 0; this.layer = 2; this.hb = { x: -5, y: -5, w: 10, h: 10 }; this.hitSet = new Set(); this.life = 4;
   }
   update(dt) {
@@ -278,6 +298,7 @@ class Boomerang extends Ent {
       if (e.enemy && Game.inActiveRoom(e) && U.overlap(b, e.box())) { this.hitSet.add(e); e.boomHit(this); this.ret = true; }
       else if (e instanceof Crystal && U.overlap(b, e.box())) { this.hitSet.add(e); e.hit(); this.ret = true; }
       else if (e instanceof Pickup && !e.carried && U.overlap(b, e.box())) { e.carried = this; this.carry.push(e); }
+      else if (typeof Lever !== 'undefined' && e instanceof Lever && U.overlap(b, e.box())) { this.hitSet.add(e); e.hit('boom'); this.ret = true; }
     }
   }
   finish() {
@@ -582,8 +603,9 @@ class Glumbo extends Enemy {
   get phase2() { return this.hp <= 6; }
   get soft() { return this.state === 'stun' || this.state === 'tired'; }
   canHurt() { return !this.soft && this.state !== 'dying' && this.state !== 'air'; }
-  hurt(dmg, sx, sy) {
+  hurt(dmg, sx, sy, kind) {
     if (this.dead || this.state === 'dying' || this.z > 6) return false;
+    if (!this.soft && kind === 'hammer') { this.state = 'stun'; this.st = 2.2; AudioSys.sfx('slam'); return false; }
     if (!this.soft) {
       if (this.inv > 0) return false;
       this.inv = 0.25; AudioSys.sfx('clank'); Game.burst(this.x, this.y - 14, '#ffffff', 5);
@@ -682,21 +704,23 @@ class Glumbo extends Enemy {
 // ---------------------------------------------------------------------------
 // PROJECTILES & PICKUPS
 // ---------------------------------------------------------------------------
+const BALL_COLORS = { goo: ['#c070ff', '#9a4ad0', '#f0d0ff'], bolt: ['#fff080', '#ffd040', '#ffffff'], spark: ['#ffe070', '#ff8020', '#ffffff'], molten: ['#ff8020', '#c04010', '#ffe070'] };
 class GooBall extends Ent {
-  constructor(x, y, vx, vy) { super(x, y); this.vx = vx; this.vy = vy; this.hb = { x: -3, y: -3, w: 6, h: 6 }; this.layer = 2; this.life = 4; this.t = 0; }
+  constructor(x, y, vx, vy, kind) { super(x, y); this.kind = kind || 'goo'; this.vx = vx; this.vy = vy; this.hb = { x: -3, y: -3, w: 6, h: 6 }; this.layer = 2; this.life = 4; this.t = 0; }
   update(dt) {
     this.t += dt; this.life -= dt;
     this.x += this.vx * dt; this.y += this.vy * dt;
     if (this.life <= 0 || Game.projBlocked(this.x, this.y)) { this.pop(); return; }
     if (U.overlap(this.box(), Game.player.bodyBox())) { if (Game.player.hurt(1, this.x, this.y)) this.pop(); }
   }
-  pop() { if (this.dead) return; this.dead = true; Game.burst(this.x, this.y, '#9a4ad0', 5); }
+  pop() { if (this.dead) return; this.dead = true; Game.burst(this.x, this.y, BALL_COLORS[this.kind][1], 5); }
   get sortY() { return this.y + 12; }
   draw(ctx, cx, cy) {
     const x = Math.round(this.x - cx), y = Math.round(this.y - cy);
     ctx.fillStyle = '#140a1c'; ctx.fillRect(x - 3, y - 2, 6, 4); ctx.fillRect(x - 2, y - 3, 4, 6);
-    ctx.fillStyle = Math.floor(this.t * 12) % 2 ? '#c070ff' : '#9a4ad0'; ctx.fillRect(x - 2, y - 2, 4, 4);
-    ctx.fillStyle = '#f0d0ff'; ctx.fillRect(x - 1, y - 2, 1, 1);
+    const c = BALL_COLORS[this.kind];
+    ctx.fillStyle = Math.floor(this.t * 12) % 2 ? c[0] : c[1]; ctx.fillRect(x - 2, y - 2, 4, 4);
+    ctx.fillStyle = c[2]; ctx.fillRect(x - 1, y - 2, 1, 1);
   }
 }
 

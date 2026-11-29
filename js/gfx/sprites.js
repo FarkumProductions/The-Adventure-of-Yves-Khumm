@@ -446,6 +446,17 @@ const Sprites = (() => {
         case 'book':
           b.rect(3, 2, 10, 12, '#1a1a1a'); b.rect(4, 3, 8, 10, '#2a2a2a'); b.rect(12, 3, 1, 10, '#e8e0d0'); b.rect(6, 6, 4, 1, '#c8c8c8');
           break;
+        case 'cog':
+          b.circle(8, 8, 6, '#c8a040'); b.circle(8, 8, 3, '#8a6a20'); b.circle(8, 8, 1, null);
+          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.rect(8 + Math.round(Math.cos(a) * 7) - 1, 8 + Math.round(Math.sin(a) * 7) - 1, 2, 2, '#c8a040'); }
+          b.set(6, 5, '#f0d880'); b.rect(7, 7, 2, 2, null); b.clear(7, 7); b.clear(8, 7); b.clear(7, 8); b.clear(8, 8);
+          break;
+        case 'pass':
+          b.rect(2, 3, 12, 10, '#e8e0c8'); b.rect(2, 3, 12, 3, '#c04030'); b.rect(4, 8, 4, 4, '#6a6e78'); b.rect(9, 8, 4, 1, '#3a3a3a'); b.rect(9, 10, 3, 1, '#3a3a3a'); b.rect(12, 1, 1, 3, '#8a8a94');
+          break;
+        case 'parts':
+          b.rect(2, 5, 12, 10, '#8a5a2a'); b.rect(2, 5, 12, 2, '#b07838'); b.circle(6, 4, 3, '#c8a040'); b.rect(9, 1, 3, 6, '#6a6e78'); b.rect(8, 1, 5, 1, '#9aa0aa'); b.rect(5, 9, 6, 1, '#5a3a1e');
+          break;
         case 'jar': case 'seam':
           b.rect(5, 1, 6, 2, '#8a8a9a'); b.rect(4, 3, 8, 1, '#5a5a6a');
           b.rect(3, 4, 10, 11, '#c8e8f0'); b.rect(4, 5, 8, 9, name === 'seam' ? '#2a1040' : '#e8f8ff');

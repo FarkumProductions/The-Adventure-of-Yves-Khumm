@@ -60,6 +60,20 @@ const TRACKS = {
       { wave: 'pulse12', vol: 0.03, notes: 'C6 . G#5 . E5 . C5 . | D6 . A#5 . F#5 . D5 . ' },
     ]
   },
+  industrial: { // Industrial District — clanking minor groove
+    bpm: 104, channels: [
+      { wave: 'pulse25', vol: 0.09, notes: 'A4 . A4 C5 . A4 G4 . | A4 . A4 C5 . E5 D5 . | C5 . C5 E5 . C5 B4 . | A4 - - - . . . . | F5 . F5 E5 . D5 C5 . | D5 . D5 C5 . B4 G4 . | A4 . C5 . E5 . G5 . | A5 - - - . . . . ' },
+      { wave: 'triangle', vol: 0.24, notes: 'A2 A2 . A2 A2 . G2 . | A2 A2 . A2 A2 . E2 . | F2 F2 . F2 F2 . E2 . | A2 A2 . A2 E2 . A2 . ' },
+      { wave: 'drums', vol: 0.5, notes: 'k . h k s . h h | k k h . s . h o' },
+    ]
+  },
+  factory: { // Abandoned Factory — tense machine pulse
+    bpm: 120, channels: [
+      { wave: 'pulse12', vol: 0.08, notes: 'E5 . . E5 F5 . E5 . | D5 . . D5 E5 . C5 . | B4 . . B4 C5 . D5 . | E5 - - - . . . . ' },
+      { wave: 'triangle', vol: 0.24, notes: 'E2 E3 E2 E3 E2 E3 E2 E3 | D2 D3 D2 D3 C2 C3 C2 C3 | B1 B2 B1 B2 C2 C3 D2 D3 | E2 E3 E2 E3 E2 E3 E2 E3 ' },
+      { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
+    ]
+  },
   gulepworld: { // Gulep Khummtown — the town theme, folded wrong
     bpm: 88, channels: [
       { wave: 'pulse12', vol: 0.09, notes: 'E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - A5 - G#5 - E5 C5 | D5 - - - . . . . | E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - D5 - B4 - G#4 B4 | C5 - - - . . . . ' },

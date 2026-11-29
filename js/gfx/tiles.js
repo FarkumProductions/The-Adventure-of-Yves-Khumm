@@ -18,10 +18,14 @@ const Tiles = (() => {
     'Q': { n: 'table', s: 1 }, 'X': { n: 'crate', s: 1, p: 1 }, 'P': { n: 'plant', s: 1 }, 'v': { n: 'mat' }, 'j': { n: 'bench', s: 1 },
     'z': { n: 'stove', s: 1 }, 'l': { n: 'tubes', s: 1, a: 1 }, 'q': { n: 'chair', s: 1 },
     '#': { n: 'cwall', s: 1, p: 1 }, '_': { n: 'cfloor' }, '%': { n: 'cwater', s: 1, w: 1, a: 1 }, '+': { n: 'torch', s: 1, p: 1, a: 1 },
-    'x': { n: 'cracked', s: 1, p: 1 }, '!': { n: 'stairs' }, 'i': { n: 'pillar', s: 1, p: 1 }, '0': { n: 'void', s: 1, p: 1 },
+    'x': { n: 'cracked', s: 1, p: 1, crack: 1 }, '!': { n: 'stairs' }, 'i': { n: 'pillar', s: 1, p: 1 }, '0': { n: 'void', s: 1, p: 1 },
     // ---- Gulep Dimension terrain ----
     'G': { n: 'gulepbed' }, 'Z': { n: 'goo', s: 1, w: 1, a: 1 }, 'V': { n: 'crystal', s: 1, p: 1 }, 'R': { n: 'rubble', s: 1, p: 1 },
     'N': { n: 'bridge' },
+    // ---- Industrial ----
+    'H': { n: 'brick', s: 1, p: 1 }, 'S': { n: 'scrap', s: 1, p: 1 }, 'e': { n: 'barrels', s: 1, p: 1 }, 'I': { n: 'rails' },
+    'y': { n: 'crackedbrick', s: 1, p: 1, crack: 1 }, 'p': { n: 'pipe', s: 1, p: 1 }, 'O': { n: 'oil' },
+    '6': { n: 'convR', a: 1, conv: [1, 0] }, '4': { n: 'convL', a: 1, conv: [-1, 0] }, '8': { n: 'convU', a: 1, conv: [0, -1] }, '2': { n: 'convD', a: 1, conv: [0, 1] },
   };
   const get = ch => DEF[ch] || DEF['0'];
   const isWalkFloor = ch => !get(ch).s;
@@ -70,6 +74,9 @@ const Tiles = (() => {
   // draw one static tile at pixel position
   function drawTile(map, tx, ty, px, py) {
     const ch = map.tile(tx, ty);
+    if (map.theme === 'industrial' && industrialTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'factory' && factoryTile(map, ch, tx, ty, px, py)) return;
+    if (sharedIndustrial(map, ch, tx, ty, px, py)) return;
     const up = map.tile(tx, ty - 1), down = map.tile(tx, ty + 1);
     const h = U.hash(tx, ty, 7);
     switch (ch) {
@@ -233,6 +240,106 @@ const Tiles = (() => {
         break;
       default: R(px, py, 16, 16, '#ff00ff');
     }
+  }
+  // ---------------- industrial theme ----------------
+  function concrete(px, py, tx, ty) {
+    R(px, py, 16, 16, '#8a8578');
+    for (let i = 0; i < 5; i++) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 9) * 15), 2, 1, i % 2 ? '#7a756a' : '#9a968a');
+    if (U.hash(tx, ty, 31) > 0.82) { R(px + 3, py + 6, 5, 1, '#6a665c'); R(px + 7, py + 7, 4, 1, '#6a665c'); R(px + 10, py + 8, 1, 3, '#6a665c'); }
+    if (tx % 4 === 0) R(px, py, 1, 16, '#7e796e'); if (ty % 4 === 0) R(px, py, 16, 1, '#7e796e');
+  }
+  function industrialTile(map, ch, tx, ty, px, py) {
+    switch (ch) {
+      case '.': concrete(px, py, tx, ty); return true;
+      case ',': concrete(px, py, tx, ty); for (let i = 0; i < 3; i++) { const x = 2 + Math.floor(U.hash(tx, ty, i + 40) * 11), y = 4 + Math.floor(U.hash(tx, ty, i + 50) * 9); R(px + x, py + y, 1, 3, '#6a7a3a'); R(px + x - 1, py + y + 1, 1, 2, '#5a6a30'); } return true;
+      case '=': {
+        R(px, py, 16, 16, '#3a3a42');
+        for (let i = 0; i < 4; i++) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 9) * 15), 1, 1, '#4a4a54');
+        if (map.tile(tx, ty + 1) === '=' && map.tile(tx, ty - 1) !== '=' && tx % 2 === 0) R(px + 2, py + 15, 10, 1, '#d8c040');
+        if (map.tile(tx, ty - 1) !== '=' && map.tile(tx, ty - 1) !== 'I') R(px, py, 16, 1, '#6a665c');
+        if (map.tile(tx, ty + 1) !== '=' && map.tile(tx, ty + 1) !== 'I') R(px, py + 15, 16, 1, '#2a2a30');
+        return true;
+      }
+      case 'T': concrete(px, py, tx, ty);
+        R(px + 7, py + 5, 2, 11, '#4a3a2a'); R(px + 4, py + 3, 1, 5, '#4a3a2a'); R(px + 5, py + 7, 2, 1, '#4a3a2a'); R(px + 10, py + 2, 1, 6, '#4a3a2a'); R(px + 9, py + 6, 1, 1, '#4a3a2a'); R(px + 12, py + 4, 1, 1, '#4a3a2a');
+        R(px + 5, py + 14, 6, 2, 'rgba(0,0,0,0.25)'); return true;
+      case 'b': concrete(px, py, tx, ty);
+        R(px + 2, py + 5, 12, 9, '#5a5a2a'); R(px + 3, py + 4, 10, 9, '#7a7a3a'); R(px + 4, py + 5, 4, 2, '#9a9a4a'); R(px + 2, py + 13, 12, 2, '#3a3a1a'); return true;
+      case 'F': concrete(px, py, tx, ty);
+        R(px + 1, py + 2, 2, 13, '#6a6e78'); R(px + 13, py + 2, 2, 13, '#6a6e78');
+        for (let i = 0; i < 16; i += 3) { R(px + i, py + 3, 1, 11, 'rgba(160,170,180,0.55)'); }
+        R(px, py + 3, 16, 1, '#9aa0aa'); R(px, py + 13, 16, 1, '#5a5e68'); return true;
+      case 'B': case 'D': concrete(px, py, tx, ty); return true;
+    }
+    return false;
+  }
+  function sharedIndustrial(map, ch, tx, ty, px, py) {
+    const nb = c => map.tile(tx - 1, ty) === c || map.tile(tx + 1, ty) === c;
+    switch (ch) {
+      case 'H': case 'y': {
+        const face = !get(map.tile(tx, ty + 1)).s;
+        R(px, py, 16, 16, face ? '#8a4a3a' : '#4a2a22');
+        if (face || true) for (let r = 0; r < 4; r++) { R(px, py + r * 4 + 3, 16, 1, face ? '#5a2a20' : '#3a1a16'); const o = r % 2 ? 4 : 0; R(px + o, py + r * 4, 1, 3, face ? '#5a2a20' : '#3a1a16'); R(px + o + 8, py + r * 4, 1, 3, face ? '#5a2a20' : '#3a1a16'); }
+        if (face) R(px, py, 16, 1, '#a86a52');
+        if (ch === 'y') { R(px + 5, py + 2, 2, 3, '#1a0a08'); R(px + 7, py + 5, 2, 4, '#1a0a08'); R(px + 6, py + 9, 2, 3, '#1a0a08'); R(px + 8, py + 11, 3, 2, '#1a0a08'); R(px + 9, py + 6, 3, 1, '#1a0a08'); R(px + 3, py + 13, 3, 1, '#1a0a08'); }
+        return true;
+      }
+      case 'S': base(map, px, py, tx, ty);
+        [[1, 6, 7, 8, '#8a4a2a'], [6, 3, 8, 9, '#6a6e78'], [3, 9, 10, 6, '#a0602a'], [9, 8, 6, 7, '#5a5e68']].forEach(([x, y, w, h, c]) => { R(px + x, py + y, w, h, c); R(px + x, py + y, w, 1, U.shade(c, 1.35)); });
+        R(px + 7, py + 5, 3, 1, '#2a2a30'); R(px + 4, py + 11, 1, 3, '#2a2a30'); return true;
+      case 'e': base(map, px, py, tx, ty);
+        [[1, '#3a5aa0'], [8, '#a03a2a']].forEach(([x, c]) => { R(px + x, py + 3, 7, 12, c); R(px + x, py + 3, 7, 2, U.shade(c, 1.4)); R(px + x, py + 8, 7, 1, U.shade(c, 0.6)); R(px + x + 1, py + 4, 1, 10, U.shade(c, 1.2)); });
+        R(px + 10, py + 9, 3, 3, '#f0d040'); R(px + 11, py + 10, 1, 1, '#1a1a1a'); return true;
+      case 'I': {
+        base(map, px, py, tx, ty);
+        const horiz = nb('I') || (map.tile(tx, ty - 1) !== 'I' && map.tile(tx, ty + 1) !== 'I');
+        if (horiz) { for (let x = 1; x < 16; x += 5) R(px + x, py + 3, 3, 10, '#6a4a2a'); R(px, py + 5, 16, 2, '#a8acb8'); R(px, py + 10, 16, 2, '#a8acb8'); R(px, py + 6, 16, 1, '#6a6e78'); R(px, py + 11, 16, 1, '#6a6e78'); }
+        else { for (let y = 1; y < 16; y += 5) R(px + 3, py + y, 10, 3, '#6a4a2a'); R(px + 5, py, 2, 16, '#a8acb8'); R(px + 10, py, 2, 16, '#a8acb8'); }
+        return true;
+      }
+      case 'p': {
+        base(map, px, py, tx, ty);
+        const horiz = nb('p');
+        if (horiz) { R(px, py + 4, 16, 9, '#4a6a5a'); R(px, py + 5, 16, 2, '#7a9a8a'); R(px, py + 11, 16, 2, '#2a4a3a'); if (tx % 3 === 0) { R(px + 6, py + 3, 3, 11, '#5a7a6a'); R(px + 7, py + 4, 1, 1, '#c8c8c8'); } }
+        else { R(px + 3, py, 10, 16, '#4a6a5a'); R(px + 4, py, 2, 16, '#7a9a8a'); R(px + 11, py, 2, 16, '#2a4a3a'); if (ty % 3 === 0) { R(px + 2, py + 6, 12, 3, '#5a7a6a'); } }
+        return true;
+      }
+      case 'O': base(map, px, py, tx, ty);
+        R(px + 2, py + 5, 12, 7, '#1a1a22'); R(px + 3, py + 4, 9, 9, '#1a1a22'); R(px + 4, py + 6, 3, 1, '#5a3a8a'); R(px + 8, py + 8, 3, 1, '#3a7a6a'); R(px + 6, py + 10, 2, 1, '#8a6a2a'); return true;
+      case '6': case '4': case '8': case '2': {
+        const v = DEF[ch].conv;
+        R(px, py, 16, 16, '#2a2a30');
+        if (v[0]) { R(px, py + 1, 16, 1, '#6a6e78'); R(px, py + 14, 16, 1, '#6a6e78'); }
+        else { R(px + 1, py, 1, 16, '#6a6e78'); R(px + 14, py, 1, 16, '#6a6e78'); }
+        return true;
+      }
+    }
+    return false;
+  }
+  function base(map, px, py, tx, ty) { if (map.theme === 'factory') { R(px, py, 16, 16, '#5a5e68'); R(px, py, 16, 1, '#6a6e78'); } else if (map.theme === 'industrial') concrete(px, py, tx, ty); else grass(px, py, tx, ty); }
+  // ---------------- factory dungeon theme ----------------
+  function factoryTile(map, ch, tx, ty, px, py) {
+    const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
+    switch (ch) {
+      case '#': case '+': case 'x': {
+        const face = !get(down).s || down === '%';
+        if (!face && ch !== 'x') { R(px, py, 16, 16, '#22262e'); if ((tx + ty) % 3 === 0) R(px + 4, py + 4, 2, 2, '#2e333c'); return true; }
+        R(px, py, 16, 16, '#4a5060'); R(px, py, 16, 2, '#6a7080'); R(px, py + 7, 16, 1, '#3a404c');
+        R(px + 2, py + 3, 1, 1, '#8a90a0'); R(px + 13, py + 3, 1, 1, '#8a90a0'); R(px + 2, py + 10, 1, 1, '#8a90a0'); R(px + 13, py + 10, 1, 1, '#8a90a0');
+        for (let x = 0; x < 16; x += 4) { R(px + x, py + 13, 2, 3, '#e0c030'); R(px + x + 2, py + 13, 2, 3, '#1a1a1a'); }
+        if (ch === '+') { R(px + 5, py + 3, 6, 7, '#2a2a30'); R(px + 6, py + 4, 4, 5, '#8a8040'); }
+        if (ch === 'x') { R(px + 4, py + 2, 2, 3, '#14161c'); R(px + 6, py + 5, 2, 3, '#14161c'); R(px + 5, py + 8, 2, 3, '#14161c'); R(px + 8, py + 6, 4, 1, '#14161c'); R(px + 10, py + 9, 2, 3, '#14161c'); }
+        return true;
+      }
+      case '_': case '!': case 'i': case '%':
+        R(px, py, 16, 16, '#5a5e68');
+        for (let y = 2; y < 16; y += 4) for (let x = (y / 2) % 4; x < 16; x += 4) R(px + x, py + y, 2, 1, '#6a6e7a');
+        if (get(up).s && up !== '%') R(px, py, 16, 2, '#33373f');
+        if (ch === '!') for (let s = 0; s < 4; s++) { R(px + 1, py + s * 4, 14, 3, U.shade('#8a90a0', 1 - s * 0.12)); R(px + 1, py + s * 4 + 3, 14, 1, '#22262e'); }
+        if (ch === 'i') { R(px + 3, py, 10, 15, '#6a7080'); R(px + 3, py, 3, 15, '#8a90a0'); R(px + 11, py, 2, 15, '#3a404c'); R(px + 2, py + 12, 12, 4, '#3a404c'); for (let y = 3; y < 12; y += 4) R(px + 4, py + y, 8, 1, '#4a5060'); }
+        return true;
+    }
+    return false;
   }
   function gulepBed(px, py, tx, ty) {
     R(px, py, 16, 16, '#3a2650');
@@ -399,11 +506,30 @@ const Tiles = (() => {
         for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 6 + Math.floor(t2 * 2)) % 14), py + 3 + i * 5, 4, 2);
         ctx.fillStyle = '#e4b8ff'; if (Math.sin(t2 + a.tx) > 0.85) ctx.fillRect(px + 7, py + 7, 2, 2);
         ctx.fillStyle = '#3a0a58'; if (map.tile(a.tx, a.ty - 1) !== 'Z') ctx.fillRect(px, py, 16, 2);
+      } else if (a.ch === '%' && map.theme === 'factory') {
+        const t2 = t * 2 + a.tx * 0.9 + a.ty * 0.5;
+        ctx.fillStyle = '#a02a08'; ctx.fillRect(px, py, 16, 16);
+        ctx.fillStyle = '#e05a10'; for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 7 + Math.floor(t2 * 3)) % 14), py + 2 + i * 5, 5, 2);
+        ctx.fillStyle = '#ffd040'; if (Math.sin(t2 * 2 + a.tx) > 0.7) ctx.fillRect(px + 6, py + 8, 2, 2);
+        if (!'%'.includes(map.tile(a.tx, a.ty - 1))) { ctx.fillStyle = '#33373f'; ctx.fillRect(px, py, 16, 2); }
+      } else if (DEF[a.ch] && DEF[a.ch].conv) {
+        const v = DEF[a.ch].conv, rev = map.convFlip && map.convFlip(a.tx, a.ty) ? -1 : 1;
+        const o = Math.floor(t * 24) % 8;
+        ctx.fillStyle = '#c8a030';
+        for (let k = -1; k < 2; k++) {
+          const d = (k * 8 + o * rev + 16) % 16;
+          if (v[0]) { const x = px + (v[0] * rev > 0 ? d : 15 - d); for (let j = 0; j < 3; j++) ctx.fillRect(x - j * v[0] * rev, py + 5 + j, 1, 6 - j * 2); }
+          else { const y = py + (v[1] * rev > 0 ? d : 15 - d); for (let j = 0; j < 3; j++) ctx.fillRect(px + 5 + j, y - j * v[1] * rev, 6 - j * 2, 1); }
+        }
       } else if (a.ch === '~' || a.ch === '%') {
         X = ctx;
+        if (a.ch === '~' && map.theme === 'industrial') { ctx.fillStyle = '#4a5a48'; ctx.fillRect(px, py, 16, 16); ctx.fillStyle = '#6a7a58'; ctx.fillRect(px + ((Math.floor(t * 3) + a.tx * 5) % 12), py + 5, 4, 1); ctx.fillRect(px + ((Math.floor(t * 3) + a.tx * 3 + 6) % 12), py + 11, 3, 1); if (map.tile(a.tx, a.ty - 1) !== '~') { ctx.fillStyle = '#6a665c'; ctx.fillRect(px, py, 16, 2); } continue; }
         const above = map.tile(a.tx, a.ty - 1);
         water(px, py, f, a.ch === '%', above !== a.ch && above !== 'd', a.tx, a.ty);
         if (a.ch === '~' && above === 'd') { /* under dock */ }
+      } else if (a.ch === '+' && map.theme === 'factory') {
+        const on = Math.sin(t * 13 + a.tx * 7) > -0.85;
+        ctx.fillStyle = on ? '#ffe070' : '#8a8040'; ctx.fillRect(px + 6, py + 4, 4, 5); if (on) { ctx.fillStyle = '#ffffff'; ctx.fillRect(px + 7, py + 5, 1, 2); }
       } else if (a.ch === '+') torchFlame(ctx, px, py, t);
       else if (a.ch === 'l') {
         ctx.fillStyle = '#ffffff';
@@ -412,5 +538,5 @@ const Tiles = (() => {
       }
     }
   }
-  return { DEF, get, bake, recolor, rebakeTile, drawAnimated, drawBush, drawTile, solid: ch => !!get(ch).s, blocksProj: ch => !!get(ch).p, isWater: ch => !!get(ch).w };
+  return { DEF, get, conv: ch => (DEF[ch] && DEF[ch].conv) || null, bake, recolor, rebakeTile, drawAnimated, drawBush, drawTile, solid: ch => !!get(ch).s, blocksProj: ch => !!get(ch).p, isWater: ch => !!get(ch).w };
 })();

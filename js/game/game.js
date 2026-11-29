@@ -103,6 +103,7 @@ const Game = {
     const map = new GameMap(def);
     this.map = map; this.mapId = id; this.mapKey = key;
     const floor = map.type === 'dungeon' ? '_' : map.type === 'interior' ? 'o' : '.';
+    ((S.broken || {})[key] || []).forEach(k => { const [bx, by] = k.split(',').map(Number); map.set(bx, by, floor); });
     const clear = (tx, ty) => { const ch = map.tile(tx, ty); if (Tiles.solid(ch) && ch !== 'B' && ch !== 'f' && ch !== '~' && ch !== '%') map.set(tx, ty, floor); };
     (def.objects || []).forEach(o => { if (['sign', 'pickup', 'puddle', 'obelisk', 'chest'].includes(o.type)) clear(o.x, o.y); });
     (def.enemies || []).forEach(e => clear(Math.floor(e.x), Math.floor(e.y)));
@@ -138,10 +139,11 @@ const Game = {
     this.updateMusic();
     if (!S.discovered['map_' + key]) {
       S.discovered['map_' + key] = true;
-      if (map.type !== 'interior') UI.banner(map.name.toUpperCase(), world === 'gulep' ? 'The same place. Not the same place.' : map.type === 'dungeon' ? 'A dark and murmuring place' : 'Home, sweet, slightly gooey home');
+      if (map.type !== 'interior') UI.banner(map.name.toUpperCase(), world === 'gulep' ? 'The same place. Not the same place.' : map.subtitle || (map.type === 'dungeon' ? 'A dark and murmuring place' : 'Home, sweet, slightly gooey home'));
     }
     if (world === 'gulep') { Quests.obj('m6', 'cross'); this.achieve('shifter'); }
     if (id === 'cave') Quests.obj('m2', 'cave');
+    if (def.onLoad) def.onLoad();
     if (id === 'workshop' && S.flags.davidFollowing) this.delay(0.5, () => Dialogue.start(CUTSCENES.workshopReturn()));
   },
   add(e) { this.ents.push(e); return e; },
@@ -208,6 +210,14 @@ const Game = {
     if (kind === 'miniboss') {
       S.flags.cave_miniboss = true; this.achieve('miniboss1');
       UI.banner('VICTORY!', 'The Thornbug Knight crumbles');
+    } else if (kind === 'factory_mini') {
+      S.flags.fac_miniboss = true; this.achieve('miniboss2');
+      UI.banner('VICTORY!', 'Foreman Klank clocks out for good');
+    } else if (kind === 'factory_boss') {
+      S.flags.fac_boss = true; this.achieve('factory');
+      UI.banner('VICTORY!', 'Grindgut gutters out');
+      this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
+      this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
     } else if (kind === 'slick') {
       S.flags.slickGone = true; this.achieve('slick');
       Quests.obj('m6', 'destroy');
@@ -230,6 +240,14 @@ const Game = {
     this.whenFree(() => {
       AudioSys.jingle('victory');
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
+    });
+  },
+  chapter2End() {
+    if (S.flags.chapter2) return;
+    S.flags.chapter2 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 2 COMPLETE', ['The Abandoned Factory', '', 'The furnace is cold, the parts are home, and a', 'name keeps turning up stamped on everything: P.B.', '', 'Still to find: cogs, posters, a sharper blade,', 'and a pub nobody admits exists.', '', 'Chapter 3: The Gas Station — coming soon.'], () => this.autosave());
     });
   },
   vanishNPC(id) {
@@ -345,8 +363,45 @@ const Game = {
     const r = this.map.reads && this.map.reads[tx + ',' + ty];
     if (r) { Dialogue.start(THINGS[r] ? THINGS[r]() : [N(r)]); return true; }
     const ch = this.map.tile(tx, ty);
-    if (ch === 'x') { Dialogue.start(THINGS.cracked()); return true; }
+    if (ch === 'x' || ch === 'y') { Dialogue.start(THINGS.cracked()); return true; }
+    if (ch === 'r') { Dialogue.start([N(S.items.hammer ? 'A big rock. Your hammer hand twitches.' : 'A big, stubborn rock. Something heavy might break it.')]); return true; }
     return false;
+  },
+  // ---- Industrial Hammer
+  hammerStrike(box, p) {
+    AudioSys.sfx('slam'); this.shake(0.12, 2);
+    const v = U.dirVec[p.dir];
+    for (let i = 0; i < 5; i++) this.dust(p.x + v.x * 14 + U.rnd(-6, 6), p.y + v.y * 12);
+    for (const e of this.ents) {
+      if (e.dead || e === p) continue;
+      if (e.enemy && this.inActiveRoom(e) && U.overlap(box, e.box())) e.hurt(2, p.x, p.y - 6, 'hammer', p.dir);
+      else if (e instanceof Peg && U.overlap(box, e.box())) e.pound();
+      else if (e.hit && e instanceof TileObj && U.overlap(box, e.box())) e.hit('hammer');
+      else if (e instanceof GooBall && U.overlap(box, e.box())) e.pop();
+    }
+    this.cutBushes(box);
+    const x0 = Math.floor(box.x / TILE), x1 = Math.floor((box.x + box.w) / TILE), y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h) / TILE);
+    let broke = false;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const ch = this.map.tile(tx, ty);
+      if (ch === 'x' || ch === 'y' || ch === 'r') { this.breakCrack(tx, ty, ch); broke = true; }
+    }
+    if (broke) { AudioSys.jingle('secret'); this.shake(0.3, 3); }
+  },
+  breakCrack(tx, ty, ch) {
+    const floor = this.map.type === 'dungeon' ? '_' : '.';
+    const stack = [[tx, ty]];
+    S.broken = S.broken || {};
+    const list = S.broken[this.mapKey] = S.broken[this.mapKey] || [];
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (this.map.tile(x, y) !== ch) continue;
+      this.map.set(x, y, floor); list.push(x + ',' + y);
+      Tiles.rebakeTile(this.map, x, y); Tiles.rebakeTile(this.map, x, y + 1); Tiles.rebakeTile(this.map, x, y - 1);
+      for (let i = 0; i < 6; i++) this.particles.push({ x: x * TILE + 8, y: y * TILE + 8, vx: U.rnd(-60, 60), vy: U.rnd(-80, 0), g: 200, life: 0.6, max: 0.6, c: U.pick(['#6a6e78', '#8a4a3a', '#4a5060', '#a0a0a8']), s: 2 });
+      if (ch !== 'r') [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => stack.push([x + dx, y + dy]));
+    }
+    this.mm[this.mapKey] = null;
   },
   cutBushes(box) {
     const x0 = Math.floor(box.x / TILE), x1 = Math.floor((box.x + box.w) / TILE), y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h) / TILE);
@@ -378,16 +433,19 @@ const Game = {
       case 'tonic': case 'stew': S.inv[item] = (S.inv[item] || 0) + n; if (!S.equipped || (ITEMS[S.equipped].type === 'consumable' && !(S.inv[S.equipped] > 0))) S.equipped = item; break;
       case 'ball': S.qitems.ball = true; Quests.obj('s_ball', 'find'); break;
       case 'shanty': S.qitems.shanty = true; Quests.obj('s_shanty', 'find'); break;
-      case 'letter': case 'jacket': case 'book': case 'jar': case 'seam': S.qitems[item] = true; break;
+      case 'letter': case 'jacket': case 'book': case 'jar': case 'seam': case 'parts': S.qitems[item] = true; if (item === 'parts') Quests.obj('m8', 'core'); break;
+      case 'bosskey': S.keys[this.mapId + '_boss'] = 1; break;
+      case 'cog': S.inv.cog = (S.inv.cog || 0) + n; break;
       default:
         S.items[item] = true;
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
         if (item === 'boomerang') Quests.obj('m2', 'treasure');
+        if (item === 'hammer') { Quests.obj('m8', 'hammer'); this.achieve('hammer'); }
     }
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter'];
+    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
@@ -397,7 +455,7 @@ const Game = {
       { n: 'You got ' + name + '!' },
       { n: def.desc },
       { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
-      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); this.autosave(); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
     ];
   },
   collectPickup(p) {
@@ -408,12 +466,14 @@ const Game = {
       case 'farkle20': S.farkles += 20; AudioSys.sfx('coin'); break;
       case 'heart': this.heal(2); AudioSys.sfx('heart'); break;
       case 'goo': this.give('goo'); AudioSys.sfx('pickup'); UI.toast('Gulep Goo +1  (' + S.inv.goo + ' total)'); break;
+      case 'cog': S.inv.cog = (S.inv.cog || 0) + 1; AudioSys.sfx('pickup'); UI.toast('Cog +1  (' + S.inv.cog + ' total)'); break;
       default: big();
     }
   },
   drop(x, y, kind) {
     const r = Math.random();
     if (kind === 'slime' && Math.random() < 0.4) { this.add(new Pickup(x, y, 'goo', { pop: true })); return; }
+    if (kind === 'gear' && Math.random() < 0.6) { this.add(new Pickup(x, y, 'cog', { pop: true })); return; }
     if (r < 0.3) this.add(new Pickup(x, y, 'farkle', { pop: true }));
     else if (r < 0.48 && S.hp < S.maxHp) this.add(new Pickup(x, y, 'heart', { pop: true }));
     else if (r < 0.54) this.add(new Pickup(x, y, 'farkle5', { pop: true }));
@@ -442,7 +502,9 @@ const Game = {
   tileColor(ch) {
     return ({ '.': '#4a9a3a', ',': '#5aaa40', '=': '#c9a46a', ':': '#b4aea4', 'T': '#1f5a26', 't': '#16401c', 'h': '#1f5a26', 'b': '#2f7a32', 'r': '#8a8a94',
       '~': '#3a7bd5', 'd': '#a87a4a', 'F': '#8b5a2b', 'C': '#8a6a4a', 'c': '#1a1020', 'B': '#c05a40', 'D': '#6a3a1e', 'f': '#7ab4f8', 'g': '#9a4ad0', '*': '#7a5a30',
-      '#': '#2b263d', '_': '#6a6488', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
+      '#': this.map && this.map.theme === 'factory' ? '#3a404c' : '#2b263d', '_': this.map && this.map.theme === 'factory' ? '#7a808e' : '#6a6488',
+      'H': '#8a4a3a', 'y': '#8a4a3a', 'S': '#6a5a4a', 'e': '#3a5aa0', 'I': '#a8acb8', 'p': '#4a6a5a', 'O': '#1a1a22', '6': '#c8a030', '4': '#c8a030', '8': '#c8a030', '2': '#c8a030',
+      'G': '#3a2650', 'Z': '#7a2aa0', 'V': '#30b0b0', 'R': '#4a4058', 'N': '#a87a4a', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
   },
   minimap(otherId) {
     const id = otherId || this.mapKey;
@@ -508,6 +570,11 @@ const Game = {
     const p = this.player;
     if (!frozen) {
       p.update(dt);
+      const cv = Tiles.conv(this.map.tile(Math.floor(p.x / TILE), Math.floor((p.y - 2) / TILE)));
+      if (cv && p.state !== 'dead' && p.state !== 'hold') {
+        const f = this.map.convFlip && this.map.convFlip(Math.floor(p.x / TILE), Math.floor((p.y - 2) / TILE)) ? -1 : 1;
+        this.move(p, cv[0] * f * 80 * dt, cv[1] * f * 80 * dt);
+      }
       for (const e of this.ents) {
         if (e === p || e.dead) continue;
         if (this.map.rooms && !this.inActiveRoom(e) && !(e instanceof Boomerang) && !(e instanceof Companion) && !(e instanceof Pickup && e.carried)) continue;
