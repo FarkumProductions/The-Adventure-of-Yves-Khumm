@@ -33,6 +33,8 @@ const MUSIC_CONFIG = {
   shop:         { file: null, synth: 'house',   volume: 1 },
   industrial:   { file: null, synth: 'industrial', volume: 1 }, // Industrial District
   factory:      { file: null, synth: 'factory', volume: 1 },    // Abandoned Factory dungeon
+  sunken:       { file: null, synth: 'sunken',  volume: 1 },    // Sunken Gas Station dungeon
+  // (The Gas Station region itself plays the "gas_station_incantation" Farkum slot below.)
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 
   // ---- Farkum Productions slots ----

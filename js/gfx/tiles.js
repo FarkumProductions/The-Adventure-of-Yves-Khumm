@@ -25,6 +25,8 @@ const Tiles = (() => {
     // ---- Industrial ----
     'H': { n: 'brick', s: 1, p: 1 }, 'S': { n: 'scrap', s: 1, p: 1 }, 'e': { n: 'barrels', s: 1, p: 1 }, 'I': { n: 'rails' },
     'y': { n: 'crackedbrick', s: 1, p: 1, crack: 1 }, 'p': { n: 'pipe', s: 1, p: 1 }, 'O': { n: 'oil' },
+    '3': { n: 'pit', s: 1, w: 1 },
+    '7': { n: 'spectral', s: 1, w: 1, a: 1, lantern: 1 }, '9': { n: 'veil', s: 1, p: 1, a: 1, lantern: 1 },
     '6': { n: 'convR', a: 1, conv: [1, 0] }, '4': { n: 'convL', a: 1, conv: [-1, 0] }, '8': { n: 'convU', a: 1, conv: [0, -1] }, '2': { n: 'convD', a: 1, conv: [0, 1] },
   };
   const get = ch => DEF[ch] || DEF['0'];
@@ -76,6 +78,11 @@ const Tiles = (() => {
     const ch = map.tile(tx, ty);
     if (map.theme === 'industrial' && industrialTile(map, ch, tx, ty, px, py)) return;
     if (map.theme === 'factory' && factoryTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'desert' && desertTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'sunken' && sunkenTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'plains' && plainsTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'temple' && templeTile(map, ch, tx, ty, px, py)) return;
+    if (ch === '3') { pit(map, tx, ty, px, py); return; }
     if (sharedIndustrial(map, ch, tx, ty, px, py)) return;
     const up = map.tile(tx, ty - 1), down = map.tile(tx, ty + 1);
     const h = U.hash(tx, ty, 7);
@@ -118,7 +125,7 @@ const Tiles = (() => {
         drawBush(X, px, py, tx, ty);
         break;
       case 'r':
-        grass(px, py, tx, ty);
+        base(map, px, py, tx, ty);
         R(px + 2, py + 4, 12, 11, '#6a6a74'); R(px + 3, py + 3, 10, 11, '#8a8a94'); R(px + 4, py + 4, 5, 3, '#b0b0ba'); R(px + 3, py + 13, 11, 2, '#4a4a54');
         R(px + 10, py + 7, 2, 1, '#5a5a64');
         break;
@@ -316,7 +323,122 @@ const Tiles = (() => {
     }
     return false;
   }
-  function base(map, px, py, tx, ty) { if (map.theme === 'factory') { R(px, py, 16, 16, '#5a5e68'); R(px, py, 16, 1, '#6a6e78'); } else if (map.theme === 'industrial') concrete(px, py, tx, ty); else grass(px, py, tx, ty); }
+  function base(map, px, py, tx, ty) { if (map.theme === 'plains') meadow(px, py, tx, ty); else if (map.theme === 'temple') { R(px, py, 16, 16, '#8a7a8a'); } else if (map.theme === 'desert') sand(px, py, tx, ty); else if (map.theme === 'sunken') { R(px, py, 16, 16, (tx + ty) % 2 ? '#8a9a90' : '#7a8a80'); } else if (map.theme === 'factory') { R(px, py, 16, 16, '#5a5e68'); R(px, py, 16, 1, '#6a6e78'); } else if (map.theme === 'industrial') concrete(px, py, tx, ty); else grass(px, py, tx, ty); }
+  // ---------------- desert theme (The Gas Station) ----------------
+  function sand(px, py, tx, ty) {
+    R(px, py, 16, 16, '#d8b878');
+    for (let i = 0; i < 6; i++) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 9) * 15), 1, 1, i % 3 ? '#c8a060' : '#ecd8a0');
+    if (U.hash(tx, ty, 61) > 0.85) { R(px + 4, py + 9, 6, 1, '#c4a068'); R(px + 6, py + 8, 4, 1, '#e4cc94'); }
+  }
+  function desertTile(map, ch, tx, ty, px, py) {
+    switch (ch) {
+      case '.': sand(px, py, tx, ty); return true;
+      case ',': sand(px, py, tx, ty); [[4, 8], [10, 5], [7, 11]].forEach(([x, y], i) => { if (U.hash(tx, ty, i + 70) > 0.4) { R(px + x, py + y, 1, 3, '#7a8a3a'); R(px + x - 1, py + y + 1, 1, 2, '#6a7a30'); R(px + x + 1, py + y + 1, 1, 2, '#8a9a4a'); } }); return true;
+      case '=': return industrialTile(map, '=', tx, ty, px, py);
+      case 'T': sand(px, py, tx, ty);
+        R(px + 6, py + 1, 4, 14, '#3a8a4a'); R(px + 6, py + 1, 1, 14, '#5ab06a'); R(px + 9, py + 1, 1, 14, '#2a6a3a');
+        R(px + 2, py + 5, 2, 5, '#3a8a4a'); R(px + 2, py + 9, 4, 2, '#3a8a4a'); R(px + 12, py + 3, 2, 5, '#3a8a4a'); R(px + 10, py + 7, 4, 2, '#3a8a4a');
+        R(px + 7, py, 2, 1, '#f07090'); R(px + 5, py + 14, 6, 2, 'rgba(0,0,0,0.2)'); return true;
+      case 'b': sand(px, py, tx, ty);
+        for (let i = 0; i < 26; i++) { const a = i * 0.9, r = 3 + (i % 4); R(px + 8 + Math.round(Math.cos(a) * r) - 1, py + 9 + Math.round(Math.sin(a) * r * 0.85), 2, 1, i % 3 ? '#a07840' : '#c89858'); }
+        R(px + 4, py + 14, 9, 1, 'rgba(0,0,0,0.2)'); return true;
+      case 'C': {
+        R(px, py, 16, 16, '#b0603a');
+        for (let i = 0; i < 4; i++) R(px, py + 2 + i * 4, 16, 1, i % 2 ? '#8a4a2a' : '#c87a4a');
+        R(px + Math.floor(U.hash(tx, ty, 3) * 10), py + 6, 4, 2, '#7a3a20');
+        if (map.tile(tx, ty - 1) !== 'C') { R(px, py, 16, 3, '#d8b878'); R(px, py + 3, 16, 1, '#c8905a'); }
+        return true;
+      }
+      case 'B': case 'D': sand(px, py, tx, ty); return true;
+    }
+    return false;
+  }
+  // ---------------- pits ----------------
+  function pit(map, tx, ty, px, py) {
+    R(px, py, 16, 16, '#05030a');
+    const up = map.tile(tx, ty - 1);
+    if (up !== '3') { R(px, py, 16, 5, map.theme === 'temple' ? '#5a4a5a' : '#6a5a4a'); R(px, py + 5, 16, 2, '#2a1a2a'); R(px, py, 16, 1, map.theme === 'plains' ? '#7ab08a' : '#9a8a9a'); }
+    if (map.tile(tx - 1, ty) !== '3') R(px, py, 1, 16, '#2a1a2a');
+    if (map.tile(tx + 1, ty) !== '3') R(px + 15, py, 1, 16, '#2a1a2a');
+    if (U.hash(tx, ty, 3) > 0.8) R(px + 7, py + 11, 1, 1, '#3a2a5a');
+  }
+  // ---------------- plains theme (The Gulep Plains) ----------------
+  function meadow(px, py, tx, ty) {
+    R(px, py, 16, 16, '#7ab08a');
+    for (let i = 0; i < 7; i++) { const hx = Math.floor(U.hash(tx, ty, i) * 15), hy = Math.floor(U.hash(tx, ty, i + 20) * 14); R(px + hx, py + hy, 1, 2, i % 3 === 0 ? '#a8a0d8' : '#5a9070'); }
+  }
+  function plainsTile(map, ch, tx, ty, px, py) {
+    switch (ch) {
+      case '.': meadow(px, py, tx, ty); return true;
+      case ',': meadow(px, py, tx, ty);
+        for (let i = 0; i < 3; i++) { const fx = 2 + Math.floor(U.hash(tx, ty, i + 40) * 11), fy = 2 + Math.floor(U.hash(tx, ty, i + 50) * 11), c = ['#c070ff', '#70c0ff', '#ff90d0'][i % 3]; R(px + fx, py + fy, 1, 1, '#ffffff'); R(px + fx - 1, py + fy, 1, 1, c); R(px + fx + 1, py + fy, 1, 1, c); R(px + fx, py + fy - 1, 1, 1, c); R(px + fx, py + fy + 1, 1, 1, c); }
+        return true;
+      case 'T': meadow(px, py, tx, ty);
+        R(px + 7, py + 9, 2, 7, '#e8e0f0'); R(px + 7, py + 9, 1, 7, '#ffffff');
+        for (let y = 0; y < 11; y++) for (let x = 0; x < 16; x++) { const d = ((x - 7.5) / 7.5) ** 2 + ((y - 5) / 5.2) ** 2; if (d <= 1) R(px + x, py + y, 1, 1, d > 0.8 ? '#5a3a8a' : (x + y) % 5 === 0 ? '#e4b8ff' : x < 7 ? '#a070d8' : '#8a5ac0'); }
+        return true;
+      case '#': {
+        const face = !get(map.tile(tx, ty + 1)).s;
+        if (!face) { R(px, py, 16, 16, '#5a5068'); R(px, py, 16, 1, '#6a6078'); return true; }
+        R(px, py, 16, 16, '#8a809a'); R(px, py, 16, 2, '#aaa0ba'); R(px, py + 7, 16, 1, '#6a6078'); R(px + 7, py + 2, 1, 5, '#6a6078'); R(px + 3, py + 8, 1, 8, '#6a6078'); R(px + 11, py + 8, 1, 8, '#6a6078');
+        if (U.hash(tx, ty, 2) > 0.6) { R(px + 4, py + 10, 3, 1, '#c070ff'); R(px + 5, py + 9, 1, 3, '#c070ff'); }
+        R(px, py + 15, 16, 1, '#4a4058'); return true;
+      }
+      case 'B': case 'D': meadow(px, py, tx, ty); return true;
+    }
+    return false;
+  }
+  // ---------------- temple theme (The Gulep Temple) ----------------
+  function templeTile(map, ch, tx, ty, px, py) {
+    const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
+    switch (ch) {
+      case '#': case '+': case 'x': {
+        const face = !get(down).s || down === '%' || down === '3';
+        if (!face && ch === '#') { R(px, py, 16, 16, '#2a2234'); if ((tx + ty * 2) % 4 === 0) R(px + 6, py + 6, 3, 3, '#342a40'); return true; }
+        R(px, py, 16, 16, '#9a8a7a'); R(px, py, 16, 2, '#bcac98');
+        for (let r = 0; r < 3; r++) { R(px, py + 5 + r * 4, 16, 1, '#6a5a4a'); R(px + (r % 2 ? 4 : 10), py + 2 + r * 4, 1, 3, '#6a5a4a'); }
+        if ((tx * 7 + ty) % 5 === 0) { R(px + 5, py + 4, 6, 1, '#7a3aa0'); R(px + 7, py + 4, 2, 6, '#7a3aa0'); R(px + 5, py + 9, 6, 1, '#7a3aa0'); }
+        R(px, py + 15, 16, 1, '#4a3a2a');
+        if (ch === '+') { R(px + 6, py + 5, 4, 6, '#3a2a4a'); R(px + 7, py + 3, 2, 3, '#40e0d0'); }
+        if (ch === 'x') { R(px + 4, py + 2, 2, 3, '#201820'); R(px + 6, py + 5, 2, 3, '#201820'); R(px + 5, py + 8, 2, 3, '#201820'); R(px + 8, py + 6, 4, 1, '#201820'); }
+        return true;
+      }
+      case '_': case '!': case 'i': case '%':
+        R(px, py, 16, 16, '#8a7a8a'); R(px, py, 16, 1, '#9a8a9a'); R(px, py, 1, 16, '#9a8a9a'); R(px + 15, py, 1, 16, '#6a5a6a'); R(px, py + 15, 16, 1, '#6a5a6a');
+        if (U.hash(tx, ty, 4) > 0.75) R(px + 5, py + 5, 6, 6, '#7a6a7a');
+        if (get(up).s && up !== '%' && up !== '3') R(px, py, 16, 2, '#4a3a4a');
+        if (ch === '!') for (let s2 = 0; s2 < 4; s2++) { R(px + 1, py + s2 * 4, 14, 3, U.shade('#bcac98', 1 - s2 * 0.12)); R(px + 1, py + s2 * 4 + 3, 14, 1, '#2a2234'); }
+        if (ch === 'i') { R(px + 3, py, 10, 15, '#bcac98'); R(px + 3, py, 3, 15, '#d8c8b0'); R(px + 11, py, 2, 15, '#7a6a5a'); R(px + 2, py + 12, 12, 4, '#5a4a3a'); R(px + 5, py + 3, 6, 5, '#7a3aa0'); R(px + 6, py + 4, 4, 3, '#c070ff'); }
+        return true;
+    }
+    return false;
+  }
+  // ---------------- sunken theme (The Sunken Gas Station) ----------------
+  function sunkenTile(map, ch, tx, ty, px, py) {
+    const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
+    switch (ch) {
+      case '#': case '+': case 'x': case '9': {
+        const face = !get(down).s || down === '%' || down === '7' || down === '9';
+        if (!face && ch === '#') { R(px, py, 16, 16, '#14222a'); if ((tx * 3 + ty) % 5 === 0) R(px + 5, py + 6, 3, 2, '#1c2e36'); return true; }
+        R(px, py, 16, 16, '#d8e0d8');
+        for (let y = 0; y < 16; y += 4) for (let x = (y / 4) % 2 * 4; x < 16; x += 8) R(px + x, py + y, 4, 4, '#2a8a8a');
+        R(px, py, 16, 1, '#ffffff'); R(px, py + 12, 16, 4, '#3a4a48'); R(px, py + 12, 16, 1, '#5a6a68');
+        for (let i = 0; i < 3; i++) R(px + Math.floor(U.hash(tx, ty, i + 5) * 13), py + 2 + Math.floor(U.hash(tx, ty, i) * 9), 2, 3, '#4a5a3a');
+        if (ch === '+') { R(px + 3, py + 3, 10, 3, '#3a2a3a'); }
+        if (ch === 'x') { R(px + 4, py + 2, 2, 3, '#101818'); R(px + 6, py + 5, 2, 3, '#101818'); R(px + 5, py + 8, 2, 3, '#101818'); R(px + 8, py + 6, 4, 1, '#101818'); }
+        return true;
+      }
+      case '_': case '!': case 'i': case '%': case '7':
+        R(px, py, 16, 16, (tx + ty) % 2 ? '#8a9a90' : '#7a8a80');
+        R(px, py, 16, 1, '#6a7a70'); R(px, py, 1, 16, '#6a7a70');
+        if (U.hash(tx, ty, 9) > 0.7) R(px + 4, py + 6, 5, 3, '#5a6a50');
+        if (get(up).s && up !== '%' && up !== '7') R(px, py, 16, 2, '#3a4a48');
+        if (ch === '!') for (let s2 = 0; s2 < 4; s2++) { R(px + 1, py + s2 * 4, 14, 3, U.shade('#a0b0a8', 1 - s2 * 0.12)); R(px + 1, py + s2 * 4 + 3, 14, 1, '#14222a'); }
+        if (ch === 'i') { R(px + 3, py, 10, 15, '#d8e0d8'); R(px + 3, py, 3, 15, '#ffffff'); R(px + 11, py, 2, 15, '#8a9a98'); R(px + 2, py + 12, 12, 4, '#3a4a48'); R(px + 5, py + 4, 6, 2, '#2a8a8a'); }
+        return true;
+    }
+    return false;
+  }
   // ---------------- factory dungeon theme ----------------
   function factoryTile(map, ch, tx, ty, px, py) {
     const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
@@ -506,6 +628,31 @@ const Tiles = (() => {
         for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 6 + Math.floor(t2 * 2)) % 14), py + 3 + i * 5, 4, 2);
         ctx.fillStyle = '#e4b8ff'; if (Math.sin(t2 + a.tx) > 0.85) ctx.fillRect(px + 7, py + 7, 2, 2);
         ctx.fillStyle = '#3a0a58'; if (map.tile(a.tx, a.ty - 1) !== 'Z') ctx.fillRect(px, py, 16, 2);
+      } else if ((a.ch === '%' || a.ch === '7') && map.theme === 'sunken') {
+        const t2 = t * 1.5 + a.tx * 0.8 + a.ty * 0.6;
+        ctx.fillStyle = '#10201c'; ctx.fillRect(px, py, 16, 16);
+        ctx.fillStyle = '#1e3a30'; for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 6 + Math.floor(t2 * 2)) % 14), py + 3 + i * 5, 4, 1);
+        ctx.fillStyle = ['#7a3a8a', '#3a8a8a', '#8a8a3a'][Math.floor(t2 + a.tx) % 3]; if (Math.sin(t2 * 1.7 + a.ty) > 0.6) ctx.fillRect(px + 5, py + 8, 5, 1);
+        if (!'%7'.includes(map.tile(a.tx, a.ty - 1))) { ctx.fillStyle = '#3a4a48'; ctx.fillRect(px, py, 16, 2); }
+        if (a.ch === '7' && Game.lanternOn) {
+          ctx.fillStyle = 'rgba(120,255,230,' + (0.55 + Math.sin(t * 4 + a.tx) * 0.15) + ')';
+          for (let y = 1; y < 16; y += 4) ctx.fillRect(px + 1, py + y, 14, 3);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(px + 1, py + 1, 14, 1);
+        }
+      } else if (a.ch === '%' && map.theme === 'temple') {
+        const t2 = t * 1.6 + a.tx * 0.7 + a.ty * 0.5;
+        ctx.fillStyle = '#3a1a5a'; ctx.fillRect(px, py, 16, 16);
+        ctx.fillStyle = '#6a3a9a'; for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 6 + Math.floor(t2 * 2)) % 14), py + 3 + i * 5, 4, 1);
+        ctx.fillStyle = '#40e0d0'; if (Math.sin(t2 * 1.3 + a.tx) > 0.8) ctx.fillRect(px + 7, py + 8, 2, 2);
+        if (map.tile(a.tx, a.ty - 1) !== '%') { ctx.fillStyle = '#4a3a4a'; ctx.fillRect(px, py, 16, 2); }
+      } else if (a.ch === '9') {
+        if (Game.lanternOn) {
+          ctx.fillStyle = 'rgba(16,24,28,' + (0.55 + Math.sin(t * 5 + a.ty) * 0.15) + ')'; ctx.fillRect(px, py, 16, 16);
+          ctx.fillStyle = 'rgba(160,255,240,0.5)'; for (let i = 0; i < 4; i++) ctx.fillRect(px + ((i * 5 + Math.floor(t * 10)) % 15), py + ((i * 7 + Math.floor(t * 6)) % 15), 1, 2);
+        }
+      } else if (a.ch === '+' && map.theme === 'sunken') {
+        const on = Math.sin(t * 17 + a.tx * 3) > -0.6;
+        ctx.fillStyle = on ? '#ff60c0' : '#5a2a4a'; ctx.fillRect(px + 3, py + 3, 10, 3); if (on) { ctx.fillStyle = '#ffd0f0'; ctx.fillRect(px + 4, py + 4, 8, 1); }
       } else if (a.ch === '%' && map.theme === 'factory') {
         const t2 = t * 2 + a.tx * 0.9 + a.ty * 0.5;
         ctx.fillStyle = '#a02a08'; ctx.fillRect(px, py, 16, 16);

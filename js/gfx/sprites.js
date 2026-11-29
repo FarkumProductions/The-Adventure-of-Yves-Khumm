@@ -451,6 +451,17 @@ const Sprites = (() => {
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.rect(8 + Math.round(Math.cos(a) * 7) - 1, 8 + Math.round(Math.sin(a) * 7) - 1, 2, 2, '#c8a040'); }
           b.set(6, 5, '#f0d880'); b.rect(7, 7, 2, 2, null); b.clear(7, 7); b.clear(8, 7); b.clear(7, 8); b.clear(8, 8);
           break;
+        case 'cap':
+          b.circle(8, 8, 6, '#c03a30'); b.circle(8, 8, 4, '#e8e0c8'); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; b.set(8 + Math.round(Math.cos(a) * 7), 8 + Math.round(Math.sin(a) * 7), '#a02a20'); }
+          b.rect(6, 6, 4, 1, '#9a4ad0'); b.rect(6, 8, 4, 1, '#9a4ad0'); b.rect(6, 10, 4, 1, '#9a4ad0');
+          break;
+        case 'ring':
+          b.circle(8, 9, 5, '#d8d8e8'); b.circle(8, 9, 3, null); for (let y = 7; y <= 11; y++) for (let x = 6; x <= 10; x++) if ((x - 8) ** 2 + (y - 9) ** 2 <= 7) b.clear(x, y);
+          b.rect(7, 2, 3, 3, '#40e0d0'); b.set(7, 2, '#ffffff');
+          break;
+        case 'nightpass':
+          b.rect(2, 3, 12, 10, '#d0f0e8'); b.rect(2, 3, 12, 3, '#2a8a8a'); b.rect(4, 8, 4, 4, '#ff60c0'); b.rect(9, 8, 4, 1, '#3a3a3a'); b.rect(9, 10, 3, 1, '#3a3a3a'); b.rect(12, 1, 1, 3, '#8a8a94');
+          break;
         case 'pass':
           b.rect(2, 3, 12, 10, '#e8e0c8'); b.rect(2, 3, 12, 3, '#c04030'); b.rect(4, 8, 4, 4, '#6a6e78'); b.rect(9, 8, 4, 1, '#3a3a3a'); b.rect(9, 10, 3, 1, '#3a3a3a'); b.rect(12, 1, 1, 3, '#8a8a94');
           break;

@@ -38,6 +38,14 @@ const LOOKS = {
   ivy:      { id: 'ivy', skin: '#c89070', hair: '#1a1a1a', hat: 'beanie', hatColor: '#3a6a3a', shirt: '#e0c030', shirt2: '#3a3a3a', pants: '#3a3a4a' },
   barnacle: { id: 'barnacle', skin: '#c89870', hair: '#e0e0e0', hairStyle: 'bald', beard: '#e0e0e0', shirt: '#2a3a5a', apron: true, pants: '#2a2a34' },
   pete:     { id: 'pete', skin: '#f0c8a0', hair: '#c8a040', hairStyle: 'spiky', shirt: '#8a3ab0', shirt2: '#40e0d0', pants: '#d8d8e8', glasses: '#ff80c0' },
+  // The Gas Station
+  harold:   { id: 'harold', skin: '#e8c0a0', hair: '#d8d8d8', hairStyle: 'bald', hat: 'cap', hatColor: '#c03a30', shirt: '#e8e0c8', shirt2: '#c03a30', pants: '#3a3a4a', glasses: true, mustache: '#d8d8d8' },
+  orvel:    { id: 'orvel', skin: '#c89070', hair: '#5a4a3a', hat: 'cap', hatColor: '#3a6ab0', shirt: '#3a6ab0', overalls: true, pants: '#2a3a5a', beard: '#5a4a3a' },
+  carl:     { id: 'carl', skin: '#f0c8a0', hair: '#8a6a3a', hairStyle: 'short', shirt: '#c8a040', shirt2: '#6a4a2a', pants: '#4a4a6a', glasses: true },
+  veronica: { id: 'veronica', skin: '#e0f0f0', hair: '#e8e8f0', hairStyle: 'bun', shirt: '#b0d8e0', shirt2: '#e0f8ff', dress: true, eye: '#3a8a8a' },
+  dusty:    { id: 'dusty', skin: '#c89070', hair: '#8a6a3a', hat: 'cap', hatColor: '#8a5a2a', shirt: '#b04a3a', shirt2: '#e0c080', pants: '#4a5a7a', mustache: '#8a6a3a' },
+  tammy:    { id: 'tammy', skin: '#d8a070', hair: '#e0b040', hairStyle: 'ponytail', hat: 'cap', hatColor: '#2a5a3a', shirt: '#5a7a3a', pants: '#3a3a4a' },
+  mime:     { id: 'mime', skin: '#f8f8f8', hair: '#1a1a1a', hat: 'beanie', hatColor: '#1a1a1a', shirt: '#f0f0f0', shirt2: '#1a1a1a', pants: '#1a1a1a', blush: '#ff8090' },
   // vanished citizens
   benny:    { id: 'benny', skin: '#e8b890', hair: '#8a8a8a', hairStyle: 'bald', mustache: '#8a8a8a', shirt: '#6a7a3a', overalls: true, pants: '#4a4a6a' },
   marta:    { id: 'marta', skin: '#f0c8a0', hair: '#b03a2a', hairStyle: 'long', shirt: '#3a8a6a', shirt2: '#6ab08a', dress: true },
@@ -53,6 +61,7 @@ const SPEAKERS = {
   'Dirty Deckhand': 'deckhand', 'Hooded Stranger': 'stranger', 'Benny Coil': 'benny', 'Marta Fenn': 'marta', 'Ozzie': 'ozzie',
   'Echo Girtha': 'girtha_echo', 'Melted Mayor': 'mayor_echo', 'Violet Deckhand': 'deckhand_echo', 'Hollow Wendel': 'wendel_echo',
   'Watchman Gus': 'gus', 'Rivet': 'rivet', 'Anvil Annie': 'annie', 'Dot': 'dot', 'Penny': 'penny', 'Spray': 'spray', 'Ivy': 'ivy', 'Old Barnacle': 'barnacle', 'Polyester Pete': 'pete',
+  'Harold': 'harold', 'Orvel': 'orvel', 'Customer Carl': 'carl', 'Veronica': 'veronica', 'Dusty': 'dusty', 'Trucker Tammy': 'tammy', 'The Mime': 'mime',
   'Benny?': 'benny_echo', 'Marta?': 'marta_echo', 'Ozzie?': 'ozzie_echo', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
 };
 const Y = t => ({ s: 'Yves', t });
@@ -91,6 +100,16 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
+const CUTSCENES_C3 = {
+  siphonDown: () => [
+    N('The Siphon sinks with a long, gurgling moan. The fuel pool drains away into the dark.'),
+    N('At the bottom of the empty tank: dozens of hoses, all leading up to where the tankers used to park.'),
+    Y('It was pumping Gulep up to the surface. Into tankers.'),
+    N('A soggy delivery slip floats past: "P.B. LOGISTICS — DESTINATION: GULEP PLAINS RELAY. URGENT. — P.B."'),
+    Y('The Gulep Plains. Whatever Polyester Badman is building, it needs a LOT of goo.'),
+    { fn: () => { Quests.obj('m10', 'siphon'); Quests.complete('m10'); Quests.start('m11'); Game.chapter3End(); } },
+  ],
+};
 const CUTSCENES_C2 = {
   furnaceDown: () => [
     N('The furnace groans, sputters, and goes cold. The purple glow drains from its eyes.'),
@@ -147,7 +166,7 @@ const CUTSCENES = Object.assign({
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-}, CUTSCENES_C2);
+}, CUTSCENES_C2, CUTSCENES_C3);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -189,6 +208,10 @@ const THINGS = {
   },
   slick: () => [N('A heaving wall of purple goo blocks the East Road. Dozens of eyes blink at you, unbothered.'),
     N(S.items.shifter ? 'Thin purple threads trail from it into thin air — as if it\'s being fed from somewhere you can\'t see.' : 'Your sword would just get stuck. Possibly forever.')],
+  ghostcar: () => [N('A translucent silver sedan, engine idling. Its licence plate reads "1974." The keys are in the ignition.'),
+    { fn: () => { if (!S.flags.carlSeen) { S.flags.carlSeen = true; Quests.obj('s_carl', 'see'); } } }],
+  truck: () => [N('A tanker truck stamped "P.B. LOGISTICS." The tank is empty but sticky. Purple sticky.'),
+    N('A clipboard in the cab: "PICKUP: GAS STATION BASEMENT. CARGO: DO NOT ASK."')],
   jukeboxWH: () => S.flags.noiseOff ? [N('The jukebox is silent now. The silence feels faintly synthetic.')] : [
     N('A battered jukebox, cranked to maximum. The label reads: "POLYESTER BADMAN — EXTENDED SYNTHETIC MIX."'),
     N('Someone has wired it to play forever. Every Gearbot in the room bobs along.'),
@@ -372,6 +395,14 @@ const NPCS = [
   // ---------- residential ----------
   { id: 'mabel', name: 'Old Mabel', look: 'mabel', map: 'khummtown', x: 12.5, y: 33, dir: 'down',
     talk: () => {
+      if (S.qitems.ring && Quests.active('s_veronica')) return [
+        'That ring... "V & M — always." Where did you— Veronica? My sister? You SAW her?',
+        'We argued at that bus stop in 1974. About whose turn it was to buy the tickets. She said she\'d wait for the 4:15 until I apologised.',
+        'I never did. Stubborn. Both of us. Ninety-one years and still stubborn.',
+        'If you see her again... tell her it was my turn. It was always my turn.',
+        'Here, dear. Something I\'ve kept since then. I think it\'s meant for someone braver than me.',
+        { fn: () => { S.qitems.ring = false; S.flags.veronicaRest = true; Quests.obj('s_veronica', 'deliver'); } }, { get: 'heartpiece' },
+        { fn: () => Quests.complete('s_veronica') }];
       if (S.qitems.letter && Quests.active('s_letter')) return [
         'A letter? For me? Oh, it smells of lavender... it\'s from Harold! Harold from the gas station!',
         'He writes that the attendant has started chanting at midnight. "The Gas Station Incantation," he calls it. Oh, Harold, you old worrier.',
@@ -669,6 +700,87 @@ const NPCS = [
       ['You believe in ^Polyester Badman^? I do. I\'ve SEEN him. Seven feet tall. Shiny as a wet seal. Static you can hear.'],
       ['He\'s got a fortress, you know. The Polyester Fortress. Out past the neon lights. Nobody who goes in comes out un-ironed.'],
       ['These clothes? Tribute. One hundred percent synthetic. I\'m a fire hazard and I\'m PROUD.'],
+    ]) },
+  // =========================================================================
+  // CHAPTER 3 — THE GAS STATION
+  // =========================================================================
+  { id: 'harold', name: 'Harold', look: 'harold', map: 'gasstore', x: 5.5, y: 3, dir: 'down',
+    talk: () => {
+      const caps = S.inv.cap || 0;
+      if (Quests.active('s_cola') && caps >= 4) return [
+        'Four caps! You found all four! Nobody\'s EVER found all four. Mostly because nobody looks in the right light.',
+        'Your prize: my secret recipe. Shake a Gulep Tonic with a cap in it and it fizzes twice as hard.',
+        { fn: () => { S.inv.cap -= 4; S.flags.capsGiven = 4; S.flags.tonicPlus = true; Quests.obj('s_cola', 'claim'); Quests.complete('s_cola'); AudioSys.jingle('item'); } },
+        N('Gulep Tonics now restore 3 hearts instead of 2!'), { get: 'tonic', n: 2 }];
+      if (Quests.active('m10') && !Quests.objDone('m10', 'ask')) return [
+        'Welcome to Gas & Go! Harold\'s the name. From Khummtown, are you? Then you know Mabel! Lovely woman. Writes ferocious letters.',
+        'The Incantation? Oh, you\'ve seen the posters. Ha. Old Orvel hums it every midnight, but he can never remember the order.',
+        'So I wrote down the rule years ago. Here — I\'ll read it to you:',
+        N('"Begin at the pump the posters speak of. Then the first. Then the one that never works. End with the one that sings the loudest."'),
+        'Each pump plays a note when you lift its nozzle. Play them in the right order and... well. Nobody\'s done it in fifty years. Something happens, I expect.',
+        'Oh — and if you find any ^Gulep Cola caps^, bring me four. They only glow in the right light. Prize and everything.',
+        { fn: () => { Quests.obj('m10', 'ask'); if (!Quests.has('s_cola')) Quests.start('s_cola'); } }];
+      if (Quests.has('m11')) return cycle('harold_after', [['The pumps are quiet now. Business is terrible. I\'ve never been happier.'], ['Tell Mabel I said hello. And that her last letter made me cry. In a GOOD way. Mostly.'], ['The tanker drivers headed north. Toward the Plains. Nobody goes to the Plains. The ground there is... springy.']]);
+      return cycle('harold', [
+        [N('"Begin at the pump the posters speak of. Then the first. Then the one that never works. End with the one that sings the loudest."'), 'That\'s the rule. Look at each pump closely — they\'ll tell you which is which.'],
+        ['We\'re open 24 hours. Have been since 1974. I\'m not sure I\'ve slept.'],
+        ['Gulep Cola caps glow in lantern light. Four for the prize. ' + (Quests.has('s_cola') ? 'You have ' + caps + '.' : '')],
+      ]);
+    } },
+  { id: 'orvel', name: 'Orvel', look: 'orvel', map: 'gasstation', x: 28.5, y: 16.2, dir: 'left',
+    talk: () => cycle('orvel', [
+      ['♪ hmm hm hmmm... ♪ The Incantation. I know the notes. Can\'t remember the order. Harold wrote it down. Harold writes EVERYTHING down.'],
+      ['Pump 3\'s been out of order since I started. Pump 2 never shuts up. Pump 4\'s... special.'],
+      ['At midnight the pumps hum along with me. Except they\'ve been humming on their own lately. In the daytime. That\'s new.'],
+    ]) },
+  { id: 'carl', name: 'Customer Carl', look: 'carl', map: 'gasstation', x: 17.5, y: 15.4, dir: 'up', cond: () => !S.flags.carlDone,
+    talk: () => {
+      if (!Quests.has('s_carl')) return [
+        'Finally, an attendant! Fill \'er up. Silver sedan, right there. Can\'t miss it.',
+        Y('There\'s... nothing there.'),
+        'Don\'t be ridiculous. I\'ve been waiting HOURS. Days? What year is it? Never mind. Just find my car.',
+        { fn: () => Quests.start('s_carl') }];
+      if (S.flags.carlSeen) return [
+        Y('Your car is right behind you. Silver. Idling. Plates say 1974.'),
+        'Of course it is! I TOLD you! ...Huh. It looks a little see-through. Does it look see-through to you?',
+        'Never mind. Thanks, kid. Keep the change. I\'ve been holding it for fifty years.',
+        { fn: () => { S.flags.carlDone = true; Quests.obj('s_carl', 'tell'); Quests.complete('s_carl'); Game.vanishNPC('carl'); Game.ents.forEach(e => { if (e instanceof GhostCar) { e.dead = true; Game.poof(e.x + 8, e.y - 8, 12); } }); AudioSys.sfx('roll'); } }];
+      return ['It\'s RIGHT THERE. Silver. Shiny. Maybe you need a better light.'];
+    } },
+  { id: 'veronica', name: 'Veronica', look: 'veronica', map: 'gasstation', x: 9.5, y: 19.2, dir: 'down',
+    talk: () => {
+      if (S.flags.veronicaRest) return cycle('veronica_after', [['Mabel said it was her turn? ...Then I can stop waiting. Thank you, dear.'], ['I think I\'ll catch the next bus after all. Whenever it comes.']]);
+      if (!Quests.has('s_veronica')) return [
+        'Is the 4:15 coming? It\'s very late. It\'s been late since... what year is it?',
+        Y('It\'s... a long time after 1974.'),
+        'Oh. Oh dear. Then my sister must be terribly old. Mabel. She lives in Khummtown. We argued, right here, about whose turn it was to buy the tickets.',
+        'Would you take her this? She\'ll know what it means.',
+        { get: 'ring' }, { fn: () => Quests.start('s_veronica') }];
+      return ['Give the ring to Mabel. Khummtown, west end of the street. She\'ll be on her porch. She was always on the porch.'];
+    } },
+  { id: 'dusty', name: 'Dusty', look: 'dusty', map: 'gasstation', x: 12.5, y: 20.4, dir: 'down',
+    talk: () => {
+      const n = S.flags.tumbleweeds || 0;
+      if (!Quests.has('s_dusty')) return [
+        'Howdy. You see them tumbleweeds? They\'re plottin\'. I seen \'em roll AGAINST the wind.',
+        'Cut down eight of \'em for me and I\'ll make it worth your while.',
+        { fn: () => { S.flags.tumbleweeds = 0; Quests.start('s_dusty'); } }];
+      if (Quests.active('s_dusty') && n >= 8) return ['Eight! The rest\'ll think twice now. Here\'s your pay, partner.', { fn: () => { Quests.obj('s_dusty', 'tell'); Quests.complete('s_dusty'); } }];
+      if (Quests.active('s_dusty')) return ['That\'s ' + n + ' of 8. Keep swingin\'. They grow back, mind. They ALWAYS grow back.'];
+      return cycle('dusty_after', [['Quiet out here now. Too quiet. I don\'t trust it.'], ['Them tankers come through every night till you showed up. Headed north, to the Plains.']]);
+    } },
+  { id: 'tammy', name: 'Trucker Tammy', look: 'tammy', map: 'gasstation', x: 9.5, y: 15.2, dir: 'up',
+    talk: () => cycle('tammy', [
+      ['I haul for P.B. Logistics. Well, hauled. Pick up from the station basement, drop off up north. Never asked what was in the tank.'],
+      ['They paid in cogs. COGS. Who pays in cogs? Somebody building something, that\'s who.'],
+      ['The drop-off\'s called the "Gulep Plains Relay." Big purple field, way north. The ground there bounces when you walk on it.'],
+    ]) },
+  { id: 'mime', name: 'The Mime', look: 'mime', map: 'gasstation', x: 24.5, y: 24.6, dir: 'down', wander: 2,
+    talk: () => cycle('mime', [
+      [N('The mime pretends to be trapped in an invisible box.')],
+      [N('The mime pretends to pump gas, then pretends to be terrified of Pump 4.')],
+      [N('The mime mouths something silently. You\'re fairly sure it\'s "Zue Hua Piao Piao."')],
+      [N('The mime holds up an invisible lantern and points at the ground. Then at you. Then winks.')],
     ]) },
 ];
 function rescueSteps(key, name) {

@@ -114,6 +114,7 @@ const UI = {
     const ix = VW - 46;
     UI.panel(ctx, ix, 1, 44, 14, true);
     Font.draw(ctx, Input.isTouch() ? 'ITEM' : 'Q', ix + 4, 5, '#ffd84a');
+    if (S.items.lantern && Game.lanternOn) { ctx.fillStyle = Math.floor(Game.time * 2) % 2 ? '#80f0e0' : '#40c0b0'; ctx.fillRect(ix - 6, 5, 4, 6); ctx.fillStyle = '#ffffff'; ctx.fillRect(ix - 5, 6, 2, 2); }
     if (S.equipped) {
       ctx.drawImage(Sprites.icon(ITEMS[S.equipped].icon), 0, 0, 16, 16, ix + (Input.isTouch() ? 24 : 12), 2, 12, 12);
       if (ITEMS[S.equipped].type === 'consumable') Font.draw(ctx, String(S.inv[S.equipped] || 0), ix + 40, 5, '#ffffff', { align: 'right' });
@@ -452,21 +453,22 @@ const UI = {
       if (ITEMS[it].usable) { S.equipped = it; UI.toast(ITEMS[it].name + ' equipped to ' + (Input.isTouch() ? 'ITEM' : 'Q')); }
     }));
     Font.draw(ctx, 'SUPPLIES', 10, 62, '#9ad8ff');
-    ['tonic', 'stew'].forEach((it, i) => slot('c_' + it, 10 + i * 26, 71, it, (S.inv[it] || 0) > 0 || S.equipped === it, S.inv[it] || 0, () => {
+    ['tonic', 'stew'].forEach((it, i) => slot('c_' + it, 10 + i * 24, 71, it, (S.inv[it] || 0) > 0 || S.equipped === it, S.inv[it] || 0, () => {
       if (!(S.inv[it] > 0) && S.equipped !== it) { AudioSys.sfx('error'); return; }
       S.equipped = it; UI.toast(ITEMS[it].name + ' equipped to ' + (Input.isTouch() ? 'ITEM' : 'Q'));
     }));
-    Font.draw(ctx, 'COLLECTIBLES', 70, 62, '#9ad8ff');
-    slot('k_frag', 70, 71, 'fragment', (S.inv.fragment || 0) > 0 || S.flags.fragsGiven, S.inv.fragment || 0, null);
-    slot('k_goo', 96, 71, 'goo', (S.inv.goo || 0) > 0 || S.achievements.first_goo, S.inv.goo || 0, null);
-    slot('k_hp', 122, 71, 'heartpiece', true, S.heartPieces + '/4', null);
-    slot('k_cog', 148, 71, 'cog', (S.inv.cog || 0) > 0 || S.flags.cogsGiven, S.inv.cog || 0, null);
-    Font.draw(ctx, 'SPECIAL', 178, 62, '#9ad8ff');
-    const special = ['ball', 'letter', 'shanty', 'jar', 'seam', 'parts', 'jacket', 'book'].filter(k => S.qitems[k]);
-    special.forEach((it, i) => slot('q_' + it, 178 + i * 24, 71, it, true, null, () => {
+    Font.draw(ctx, 'COLLECTIBLES', 62, 62, '#9ad8ff');
+    slot('k_frag', 62, 71, 'fragment', (S.inv.fragment || 0) > 0 || S.flags.fragsGiven, S.inv.fragment || 0, null);
+    slot('k_goo', 86, 71, 'goo', (S.inv.goo || 0) > 0 || S.achievements.first_goo, S.inv.goo || 0, null);
+    slot('k_hp', 110, 71, 'heartpiece', true, S.heartPieces + '/4', null);
+    slot('k_cog', 134, 71, 'cog', (S.inv.cog || 0) > 0 || S.flags.cogsGiven, S.inv.cog || 0, null);
+    slot('k_cap', 158, 71, 'cap', (S.inv.cap || 0) > 0 || S.flags.capsGiven, S.inv.cap || 0, null);
+    Font.draw(ctx, 'SPECIAL', 186, 62, '#9ad8ff');
+    const special = ['ball', 'letter', 'shanty', 'jar', 'seam', 'parts', 'ring', 'jacket', 'book'].filter(k => S.qitems[k]);
+    special.forEach((it, i) => slot('q_' + it, 186 + (i % 6) * 22, 71 - (i >= 6 ? 24 : 0) + (i >= 6 ? 0 : 0), it, true, null, () => {
       if (it === 'jacket') { S.outfit = S.outfit === 'poly' ? 'normal' : 'poly'; UI.toast(S.outfit === 'poly' ? 'Polyester Jacket: ON. You crackle with static.' : 'Back to the classic red jacket.'); }
     }));
-    if (!special.length) Font.draw(ctx, '(none yet)', 178, 78, '#6a6080');
+    if (!special.length) Font.draw(ctx, '(none yet)', 186, 78, '#6a6080');
     // stats
     UI.panel(ctx, 222, 22, 94, 46, true);
     Font.draw(ctx, 'Hearts: ' + (S.hp / 2) + '/' + (S.maxHp / 2), 228, 27, '#ff9aa8');

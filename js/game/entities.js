@@ -144,6 +144,13 @@ class Player extends Ent {
     const it = S.equipped;
     if (!it) { UI.toast('No item equipped — open the menu to equip one.'); AudioSys.sfx('error'); return; }
     if (it === 'shifter') { Game.tryShift(); return; }
+    if (it === 'lantern') {
+      const onLantern = ['7', '9'].includes(Game.map.tile(Math.floor(this.x / TILE), Math.floor((this.y - 2) / TILE)));
+      if (Game.lanternOn && onLantern) { UI.toast('Turning the lantern off here would be a terrible idea.'); AudioSys.sfx('error'); return; }
+      Game.lanternOn = !Game.lanternOn; S.flags.lanternOn = Game.lanternOn;
+      AudioSys.sfx(Game.lanternOn ? 'heart' : 'menuBack'); if (Game.lanternOn) Game.sparkle(this.x, this.y - 12, '#80f0e0');
+      return;
+    }
     if (it === 'hammer') { this.state = 'hammer'; this.hammerT = 0; this.hammerDone = false; AudioSys.sfx('swing'); return; }
     if (it === 'boomerang') {
       if (this.boomerang) return;
@@ -159,7 +166,7 @@ class Player extends Ent {
       if (!(S.inv[it] > 0)) { UI.toast('You\'re out of ' + def.name + '.'); AudioSys.sfx('error'); return; }
       if (S.hp >= S.maxHp) { UI.toast('Your hearts are already full.'); AudioSys.sfx('error'); return; }
       S.inv[it]--;
-      Game.heal(def.heal);
+      Game.heal(def.heal + (it === 'tonic' && S.flags.tonicPlus ? 2 : 0));
       UI.toast('Used ' + def.name + '.');
       AudioSys.sfx('heart');
       Game.sparkle(this.x, this.y - 10, '#ff8090');
@@ -704,7 +711,7 @@ class Glumbo extends Enemy {
 // ---------------------------------------------------------------------------
 // PROJECTILES & PICKUPS
 // ---------------------------------------------------------------------------
-const BALL_COLORS = { goo: ['#c070ff', '#9a4ad0', '#f0d0ff'], bolt: ['#fff080', '#ffd040', '#ffffff'], spark: ['#ffe070', '#ff8020', '#ffffff'], molten: ['#ff8020', '#c04010', '#ffe070'] };
+const BALL_COLORS = { receipt: ['#ffffff', '#e0e0d0', '#ff60c0'], goo: ['#c070ff', '#9a4ad0', '#f0d0ff'], bolt: ['#fff080', '#ffd040', '#ffffff'], spark: ['#ffe070', '#ff8020', '#ffffff'], molten: ['#ff8020', '#c04010', '#ffe070'] };
 class GooBall extends Ent {
   constructor(x, y, vx, vy, kind) { super(x, y); this.kind = kind || 'goo'; this.vx = vx; this.vy = vy; this.hb = { x: -3, y: -3, w: 6, h: 6 }; this.layer = 2; this.life = 4; this.t = 0; }
   update(dt) {
@@ -728,7 +735,7 @@ const BIG_ITEMS = ['heartpiece', 'heart_container', 'fragment', 'ball', 'key', '
 class Pickup extends Ent {
   constructor(x, y, item, o = {}) {
     super(x, y);
-    this.item = item; this.n = o.n || 1; this.id = o.id; this.life = o.id || BIG_ITEMS.includes(item) ? Infinity : 11;
+    this.item = item; this.n = o.n || 1; this.id = o.id; this.hiddenObj = !!o.hidden; this.life = o.id || BIG_ITEMS.includes(item) ? Infinity : 11;
     this.t = Math.random() * 3; this.vz = o.pop ? 70 : 0; this.z = o.pop ? 1 : 0; this.hb = { x: -5, y: -9, w: 10, h: 10 }; this.carried = null;
   }
   update(dt) {
@@ -737,7 +744,7 @@ class Pickup extends Ent {
     if (this.z > 0 || this.vz > 0) { this.vz -= 300 * dt; this.z += this.vz * dt; if (this.z <= 0) { this.z = 0; this.vz = 0; } }
     this.life -= dt;
     if (this.life <= 0) { this.dead = true; return; }
-    if (this.z < 4 && Game.player.state !== 'dead' && U.overlap(this.box(), Game.player.bodyBox())) this.collect();
+    if (this.z < 4 && Game.player.state !== 'dead' && Game.revealed(this) && U.overlap(this.box(), Game.player.bodyBox())) this.collect();
   }
   collect() {
     if (this.dead) return;

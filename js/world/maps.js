@@ -471,6 +471,7 @@ function buildIndustrial() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R() < 0.06) g[y][x] = ',';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 57 || y > 41) g[y][x] = 'H';
   B.rect(g, 0, 23, 2, 2, '=');                               // west gate from Khummtown
+  B.rect(g, 58, 23, 2, 2, '=');                              // east road to the Gas Station
   B.rect(g, 2, 23, 56, 2, '=');                              // main road
   B.rect(g, 24, 13, 2, 24, '=');                             // north-south road
   B.rect(g, 2, 35, 40, 2, '=');                              // warehouse road
@@ -514,6 +515,7 @@ function buildIndustrial() {
     ],
     warps: [
       { x: 0, y: 23, h: 2, to: 'khummtown', tx: 56.5, ty: 24.6, dir: 'left' },
+      S.flags.chapter2 ? { x: 59, y: 23, h: 2, to: 'gasstation', tx: 2.5, ty: 17.6, dir: 'right' } : { x: 59, y: 23, h: 2, locked: 'ROAD CLOSED — "Goo-related roadworks. Ask Girtha Khumm, she\'s usually behind this sort of thing."' },
       { x: 52, y: 28, to: 'factory', tx: 30, ty: 31, dir: 'up' },
       { x: 30, y: 33, to: 'warehouse', tx: 10, ty: 9.6, dir: 'up' },
       { x: 6, y: 7, to: 'pub', tx: 10, ty: 9.6, dir: 'up' },
@@ -688,3 +690,189 @@ MAPS.warehouse = buildWarehouse;
 MAPS.pub = buildPub;
 MAPS.factory = buildFactory;
 REGIONS.find(r => r.id === 'industrial').built = true;
+
+
+// ===========================================================================
+// CHAPTER 3 — THE GAS STATION (overworld, 48x34, desert)
+// ===========================================================================
+function buildGasStation() {
+  const W = 48, H = 34, B = MapBuild;
+  const g = B.grid(W, H, '.');
+  const R = U.rng(415);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R() < 0.07) g[y][x] = ',';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 45 || y > 31) g[y][x] = 'C';
+  B.rect(g, 0, 16, 2, 2, '=');
+  B.rect(g, 2, 16, 17, 2, '=');                     // the long road in
+  B.rect(g, 18, 12, 17, 10, '=');                   // forecourt
+  // junkyard
+  B.rect(g, 30, 23, 15, 1, 'F'); B.rect(g, 30, 23, 1, 8, 'F'); B.rect(g, 44, 23, 1, 8, 'F'); g[23][32] = '.';
+  [[34, 25], [35, 25], [38, 27], [41, 25], [41, 26], [36, 29], [39, 29], [33, 28]].forEach(([x, y]) => g[y][x] = 'S');
+  // rocks guarding a cache
+  [[4, 5], [6, 5], [5, 4], [5, 6]].forEach(([x, y]) => g[y][x] = 'r');
+  // cacti & tumbleweeds
+  [[8, 4], [14, 7], [4, 11], [13, 26], [7, 22], [24, 28], [42, 5], [38, 4], [27, 6], [16, 29], [9, 29]].forEach(([x, y]) => g[y][x] = 'T');
+  [[6, 9], [11, 6], [15, 10], [5, 20], [10, 25], [20, 26], [26, 25], [22, 5], [33, 4], [40, 9], [3, 27], [17, 21], [27, 29]].forEach(([x, y]) => g[y][x] = 'b');
+  if (S.flags.basementOpen) g[17][23] = '!';
+  const buildings = [
+    { x: 30, y: 6, w: 8, h: 6, door: 3, roof: '#c03a30', wall: '#e8e0c8', windows: [1, 6], sign: 'GAS & GO', signColor: '#ffe060' },
+    { x: 38, y: 13, w: 6, h: 5, door: 2, roof: '#3a6ab0', wall: '#d8e0e8', windows: [0, 4], sign: 'CAR WASH' },
+  ];
+  buildings.forEach(b => { B.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
+  const F = () => S.flags;
+  return {
+    id: 'gasstation', name: 'The Gas Station', subtitle: 'Open 24 hours. Closed since 1974.', region: 'gasstation', type: 'overworld', theme: 'desert', music: 'gas_station_incantation', outside: 'C', world: 'ordinary',
+    rows: B.rows(g), buildings,
+    warps: [
+      { x: 0, y: 16, h: 2, to: 'industrial', tx: 57, ty: 24.6, dir: 'left' },
+      { x: 33, y: 11, to: 'gasstore', tx: 10, ty: 9.6, dir: 'up' },
+      { x: 40, y: 17, locked: 'The car wash is closed. A sign: "BRUSHES HAVE GONE FERAL. DO NOT ENTER."' },
+      ...(S.flags.basementOpen ? [{ x: 23, y: 17, to: 'sunken', tx: 30, ty: 31, dir: 'up' }] : []),
+    ],
+    objects: [
+      { type: 'pump', n: 1, x: 20, y: 14 }, { type: 'pump', n: 2, x: 22, y: 14 }, { type: 'pump', n: 3, x: 24, y: 14 }, { type: 'pump', n: 4, x: 26, y: 14 },
+      { type: 'canopy', x: 19, y: 11 },
+      { type: 'sign', x: 4, y: 15, text: 'THE GAS STATION ►\nLast fuel for 300 miles. First fuel for 2.' },
+      { type: 'sign', x: 10, y: 10, text: 'BILLBOARD: "DRINK GULEP COLA — IT DRINKS YOU BACK."\nThe smiling face on it has been scratched out. Recently.' },
+      { type: 'sign', x: 8, y: 18, text: 'BUS STOP — Route 4:15\nNext bus: 4:15. (The sign does not say which day.)' },
+      { type: 'sign', x: 32, y: 22, text: 'JUNKYARD\nEverything here was once important to someone.' },
+      { type: 'truck', x: 6, y: 12 },
+      { type: 'ghostcar', x: 15, y: 14, hidden: true, cond: () => !F().carlDone },
+      { type: 'chest', id: 'gs_rockcache', x: 5, y: 5, item: 'farkles', n: 60 },
+      { type: 'pickup', id: 'cap1', item: 'cap', x: 7, y: 27, hidden: true },
+      { type: 'pickup', id: 'cap2', item: 'cap', x: 37, y: 27, hidden: true },
+      { type: 'pickup', id: 'cap3', item: 'cap', x: 43, y: 8, hidden: true },
+      { type: 'pickup', id: 'cap4', item: 'cap', x: 14, y: 4, hidden: true },
+    ],
+    enemies: [
+      { t: 'rustrat', x: 36, y: 26 }, { t: 'rustrat', x: 40, y: 28 }, { t: 'slime', x: 12, y: 22 }, { t: 'slime', x: 25, y: 7 },
+      { t: 'phantom', x: 10, y: 7, cond: () => !!S.items.lantern }, { t: 'phantom', x: 40, y: 20, cond: () => !!S.items.lantern },
+    ],
+    onLoad() {
+      S.discovered.region_gasstation = true;
+      if (Quests.active('m9')) { Quests.obj('m9', 'go'); Quests.complete('m9'); }
+      if (Quests.done('m9') && !Quests.has('m10')) Quests.start('m10');
+    },
+    landmarks: [
+      { id: 'store', x: 34, y: 9, label: 'Gas & Go', icon: 'shop' },
+      { id: 'pumps', x: 23, y: 14, label: 'The Pumps', icon: 'star' },
+      { id: 'basement', x: 23, y: 17, label: 'The Basement', icon: 'dungeon', cond: () => !!S.flags.basementOpen },
+      { id: 'junkyard', x: 37, y: 27, label: 'Junkyard', icon: 'star' },
+      { id: 'busstop', x: 8, y: 18, label: 'Bus Stop', icon: 'gate' },
+    ],
+  };
+}
+function buildGasStore() {
+  return interior('gasstore', 'Gas & Go', [
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWLLWWWnWWWWnWWWLLWW',
+    'WlloooooooooooooollW',
+    'WooooooooooooooooooW',
+    'WooKKKKKKooooooQqooW',
+    'WooooooooooooooooooW',
+    'WoXXooooooooooooXXoW',
+    'WooooooooooooooooooW',
+    'WPooooooooooooooooPW',
+    'WooooooooooooooooooW',
+    'WWWWWWWWWvvWWWWWWWWW'], {
+    region: 'gasstation', wallColor: '#e8e0c8', music: 'shop',
+    warps: [{ x: 9, y: 10, w: 2, to: 'gasstation', tx: 33.5, ty: 12.6, dir: 'down' }],
+    reads: {
+      '1,2': 'A cooler of Gulep Cola. "NOW WITH 40% MORE COLA." The other 60% is not explained.', '2,2': 'More Gulep Cola. One bottle is fizzing even though it\'s sealed.',
+      '17,2': 'Ice. Purple ice.', '18,2': 'Energy drinks called "PUMP 4." The can hums.',
+      '2,1': 'Shelves of motor oil, beef jerky, and a single, ominous snow globe of the gas station.', '17,1': 'Maps of the region. Every one has a hand-drawn circle around Pump 4.',
+      '2,6': 'A rack of postcards: "GREETINGS FROM THE MIDDLE OF NOWHERE."', '16,6': 'A crate of Polyester Badman air fresheners. Scent: "Static Cling."',
+      '15,4': 'A table with a half-finished jigsaw. The picture is of this table.',
+    },
+  });
+}
+
+// ===========================================================================
+// CHAPTER 3 DUNGEON — THE SUNKEN GAS STATION (dark; the Gulep Lantern)
+//   (0,0) Records      (1,0) SIPHON (boss)   (2,0) Pump Room
+//   (0,1) Office       (1,1) Hub              (2,1) Cold Storage (miniboss)
+//   (0,2) Restrooms    (1,2) Stairwell        (2,2) Stockroom
+// ===========================================================================
+function buildSunken() {
+  const B = MapBuild, W = 60, H = 33;
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); vOpen(2, 0); hOpen(0, 2); hOpen(1, 2); hOpen(0, 1); hOpen(1, 1);
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  // stairwell pools
+  B.rect(g, 22, 24, 3, 2, '%'); B.rect(g, 35, 29, 3, 2, '%');
+  // restrooms: a tiled partition with one gated gap
+  B.rect(g, 5, 23, 1, 9, '#'); g[27][5] = '_';
+  // stockroom: a channel of fuel water
+  B.rect(g, 50, 23, 4, 9, '%');
+  // hub: fuel channels + the veil (east)
+  B.rect(g, 23, 13, 4, 2, '%'); B.rect(g, 33, 18, 4, 2, '%');
+  B.rect(g, 39, 15, 2, 3, '9');
+  // records: a pit crossed only by a spectral bridge
+  B.rect(g, 1, 4, 18, 3, '%'); B.rect(g, 9, 4, 2, 3, '7');
+  // boss: the fuel tank pool
+  B.rect(g, 26, 3, 8, 5, '%');
+  const F = () => S.flags;
+  return {
+    id: 'sunken', name: 'Sunken Gas Station', subtitle: 'Below the pumps, something is breathing', region: 'gasstation', type: 'dungeon', theme: 'sunken', music: 'sunken', rooms: true, dark: 0.8, outside: '0',
+    rows: B.rows(g),
+    warps: [{ x: 29, y: 32, w: 2, to: 'gasstation', tx: 23.5, ty: 18.8, dir: 'down' }],
+    objects: [
+      { type: 'sign', x: 26, y: 26, text: 'STAFF NOTICE: "EMPLOYEES MUST WASH HANDS."\nUnderneath, in newer ink: "EMPLOYEES MUST NOT BE GHOSTS."' },
+      // restrooms
+      { type: 'block', x: 10, y: 24, room: '0,2' }, { type: 'block', x: 14, y: 29, room: '0,2' },
+      { type: 'plate', x: 10, y: 26, group: 'sun_rest' }, { type: 'plate', x: 12, y: 29, group: 'sun_rest' },
+      { type: 'gate', id: 'gRest', x: 5, y: 27, w: 1, h: 1, open: () => F().sun_rest },
+      { type: 'chest', id: 'sun_key1', x: 2, y: 27, item: 'key' },
+      // stockroom
+      { type: 'crystal', id: 'sun_crystal', x: 55, y: 24 },
+      { type: 'xbridge', x: 50, y: 27, tiles: [[50, 27], [51, 27], [52, 27], [53, 27]], when: () => F().sun_crystal },
+      { type: 'chest', id: 'sun_key2', x: 57, y: 28, item: 'key' },
+      // hub
+      { type: 'lockdoor', id: 'sun_lock1', x: 20, y: 15, w: 1, h: 3 },
+      { type: 'bossdoor', id: 'sun_boss', x: 29, y: 11, w: 2, h: 1 },
+      { type: 'sign', x: 35, y: 13, text: 'The east wall looks... thin. Like it\'s only pretending to be there.' },
+      { type: 'sign', x: 28, y: 13, text: 'TANK ROOM ▲ — NIGHT PASS REQUIRED.\nThe Night Clerk keeps it. The Night Clerk keeps everything.' },
+      // office
+      { type: 'chest', id: 'sun_lantern', x: 9, y: 14, item: 'lantern', big: true },
+      { type: 'lockdoor', id: 'sun_lock2', x: 9, y: 11, w: 2, h: 1 },
+      // records
+      { type: 'brazier', id: 'sr1', x: 3, y: 2, group: 'sun_records' }, { type: 'brazier', id: 'sr2', x: 15, y: 2, group: 'sun_records' }, { type: 'brazier', id: 'sr3', x: 9, y: 1, group: 'sun_records' },
+      { type: 'chest', id: 'sun_hp', x: 9, y: 3, item: 'heartpiece', appear: () => F().sun_records },
+      // cold storage
+      { type: 'gate', id: 'sShutE', x: 40, y: 15, w: 1, h: 3, open: () => !Game.roomLock },
+      { type: 'chest', id: 'sun_pass', x: 49, y: 13, item: 'nightpass', big: true, appear: () => F().sun_miniboss },
+      // pump room
+      ...[[42, 2], [57, 2], [42, 8], [57, 8]].map(([x, y], i) => ({ type: 'brazier', id: 'sp' + i, x, y, group: 'sun_pumps' })),
+      { type: 'chest', id: 'sun_c75', x: 50, y: 4, item: 'farkles', n: 75, appear: () => F().sun_pumps },
+      // boss
+      { type: 'gate', id: 'sShutBoss', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+      ...[[22, 2], [37, 2], [22, 8], [37, 8]].map(([x, y], i) => ({ type: 'brazier', id: 'sb' + i, x, y, temp: true })),
+      { type: 'pickup', id: 'hc_sunken', item: 'heart_container', x: 29, y: 9, cond: () => F().sun_boss },
+    ],
+    enemies: [
+      { t: 'slime', x: 27, y: 28 }, { t: 'slime', x: 33, y: 25 }, { t: 'bat', x: 31, y: 30 },
+      { t: 'bat', x: 15, y: 25 },
+      { t: 'slime', x: 45, y: 25 }, { t: 'rustrat', x: 46, y: 30 },
+      { t: 'slime', x: 25, y: 17 },
+      { t: 'phantom', x: 5, y: 17, cond: () => !!S.items.lantern }, { t: 'phantom', x: 14, y: 18, cond: () => !!S.items.lantern },
+      { t: 'phantom', x: 4, y: 8 }, { t: 'phantom', x: 15, y: 8 },
+      { t: 'nightclerk', x: 49.5, y: 16, cond: () => !F().sun_miniboss },
+      { t: 'phantom', x: 46, y: 5 }, { t: 'phantom', x: 54, y: 6 },
+      { t: 'siphon', x: 29.5, y: 7.125, cond: () => !F().sun_boss },
+    ],
+    landmarks: [{ id: 'sun_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onRoomEnter(key) {
+      if (key === '0,2' && !S.flags.sun_rest) Game.resetBlocks('0,2');
+      if (key === '2,1' && !S.flags.sun_miniboss) { Game.lockRoom('miniboss'); UI.banner('THE NIGHT CLERK', 'Open all night. Forever.'); }
+      if (key === '1,0' && !S.flags.sun_boss) { Game.lockRoom('boss'); UI.banner('THE SIPHON', 'It drinks the dark'); }
+    },
+  };
+}
+MAPS.gasstation = buildGasStation;
+MAPS.gasstore = buildGasStore;
+MAPS.sunken = buildSunken;
+REGIONS.find(r => r.id === 'gasstation').built = true;

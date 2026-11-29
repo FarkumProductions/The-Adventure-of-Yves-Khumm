@@ -10,6 +10,17 @@ const Game = {
   shakeT: 0, shakeM: 0, roomLock: false, lockKind: null, room: null, scroll: null, fade: null,
   trail: [], settings: null, saveFlash: 0, vision: false, musicOver: null, lastEntry: null,
   lastOutdoor: null, lastOutdoorPos: null, autosavePending: false, autosaveCd: 0, discT: 0, mm: {},
+  lanternOn: false,
+  revealed(e) {
+    if (!(e.hiddenObj || (e.o && e.o.hidden))) return true;
+    return this.lanternOn && U.dist(e.x, e.y, this.player.x, this.player.y) < 76;
+  },
+  openBasement() {
+    if (this.mapId !== 'gasstation') return;
+    this.map.set(23, 17, '!'); Tiles.rebakeTile(this.map, 23, 17);
+    if (!this.map.warps.some(w => w.to === 'sunken')) this.map.warps.push({ x: 23, y: 17, to: 'sunken', tx: 30, ty: 31, dir: 'up' });
+    this.poof(23 * TILE + 8, 17 * TILE + 8, 14);
+  },
   get cutscene() { return Dialogue.active || !!this.fade; },
 
   init(canvas) {
@@ -144,6 +155,7 @@ const Game = {
     if (world === 'gulep') { Quests.obj('m6', 'cross'); this.achieve('shifter'); }
     if (id === 'cave') Quests.obj('m2', 'cave');
     if (def.onLoad) def.onLoad();
+    this.lanternOn = !!(S.flags.lanternOn && S.items.lantern);
     if (id === 'workshop' && S.flags.davidFollowing) this.delay(0.5, () => Dialogue.start(CUTSCENES.workshopReturn()));
   },
   add(e) { this.ents.push(e); return e; },
@@ -218,6 +230,14 @@ const Game = {
       UI.banner('VICTORY!', 'Grindgut gutters out');
       this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
       this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
+    } else if (kind === 'sunken_mini') {
+      S.flags.sun_miniboss = true; this.achieve('miniboss3');
+      UI.banner('VICTORY!', 'The Night Clerk\'s shift is over');
+    } else if (kind === 'sunken_boss') {
+      S.flags.sun_boss = true; this.achieve('siphon');
+      UI.banner('VICTORY!', 'The Siphon sinks for good');
+      this.add(new Pickup(30 * TILE, 9 * TILE + 14, 'heart_container', { id: 'hc_sunken', pop: true }));
+      this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.siphonDown())));
     } else if (kind === 'slick') {
       S.flags.slickGone = true; this.achieve('slick');
       Quests.obj('m6', 'destroy');
@@ -242,12 +262,20 @@ const Game = {
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
     });
   },
+  chapter3End() {
+    if (S.flags.chapter3) return;
+    S.flags.chapter3 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 3 COMPLETE', ['The Sunken Gas Station', '', 'The Siphon is drained and the Incantation sung.', 'But the tankers already rolled north, full of goo,', 'to a place called the Gulep Plains Relay.', '', 'Chapter 4: The Gulep Plains — coming soon.'], () => this.autosave());
+    });
+  },
   chapter2End() {
     if (S.flags.chapter2) return;
     S.flags.chapter2 = true;
     this.whenFree(() => {
       AudioSys.jingle('victory');
-      UI.card('CHAPTER 2 COMPLETE', ['The Abandoned Factory', '', 'The furnace is cold, the parts are home, and a', 'name keeps turning up stamped on everything: P.B.', '', 'Still to find: cogs, posters, a sharper blade,', 'and a pub nobody admits exists.', '', 'Chapter 3: The Gas Station — coming soon.'], () => this.autosave());
+      UI.card('CHAPTER 2 COMPLETE', ['The Abandoned Factory', '', 'The furnace is cold, the parts are home, and a', 'name keeps turning up stamped on everything: P.B.', '', 'Still to find: cogs, posters, a sharper blade,', 'and a pub nobody admits exists.', '', 'Chapter 3: The Gas Station awaits, east of the district.'], () => this.autosave());
     });
   },
   vanishNPC(id) {
@@ -312,9 +340,9 @@ const Game = {
     const y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h - 0.01) / TILE);
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const d = Tiles.get(this.map.tile(tx, ty));
-      if (d.s && !(opts.fly && d.w)) return true;
+      if (d.s && !(opts.fly && d.w) && !(d.lantern && this.lanternOn)) return true;
     }
-    for (const e of this.ents) if (e !== self && e.solid && !e.dead && U.overlap(box, e.box())) return true;
+    for (const e of this.ents) if (e !== self && e.solid && !e.dead && U.overlap(box, e.box()) && (!e.o || !e.o.hidden || this.revealed(e))) return true;
     return false;
   },
   tryMove(e, dx, dy, opts) {
@@ -351,7 +379,7 @@ const Game = {
     return this.ents.find(e => !e.dead && pred(e) && U.overlap(b, e.box()));
   },
   findInteractive(probe) {
-    return this.ents.find(e => e.interactive && !e.dead && e !== this.player && U.overlap(probe, e.box()) && (!(e instanceof Chest) || e.visible));
+    return this.ents.find(e => e.interactive && !e.dead && e !== this.player && U.overlap(probe, e.box()) && (!(e instanceof Chest) || e.visible) && this.revealed(e));
   },
   interact(p) {
     const v = U.dirVec[p.dir];
@@ -414,6 +442,7 @@ const Game = {
       AudioSys.sfx('bush');
       for (let i = 0; i < 8; i++) this.particles.push({ x: cx, y: cy, vx: U.rnd(-50, 50), vy: U.rnd(-70, 10), g: 160, life: U.rnd(0.4, 0.7), max: 0.7, c: U.pick(['#3e8f3a', '#6cc050', '#1f5a26']), s: 2 });
       S.bushesCut = (S.bushesCut || 0) + 1;
+      if (this.map.theme === 'desert') { S.flags.tumbleweeds = (S.flags.tumbleweeds || 0) + 1; if (Quests.active('s_dusty') && S.flags.tumbleweeds <= 8) UI.toast('Tumbleweeds: ' + S.flags.tumbleweeds + '/8', 'obj'); }
       if (S.bushesCut >= 50) this.achieve('bushes');
       const loot = this.map.bushLoot && this.map.bushLoot[tx + ',' + ty];
       if (loot && !S.flags['got_' + loot.id]) this.add(new Pickup(cx, cy + 6, loot.item, { id: loot.id, pop: true }));
@@ -436,16 +465,19 @@ const Game = {
       case 'letter': case 'jacket': case 'book': case 'jar': case 'seam': case 'parts': S.qitems[item] = true; if (item === 'parts') Quests.obj('m8', 'core'); break;
       case 'bosskey': S.keys[this.mapId + '_boss'] = 1; break;
       case 'cog': S.inv.cog = (S.inv.cog || 0) + n; break;
+      case 'cap': S.inv.cap = (S.inv.cap || 0) + n; break;
+      case 'ring': case 'nightpass': S.qitems[item] = true; if (item === 'nightpass') S.keys[this.mapId + '_boss'] = 1; break;
       default:
         S.items[item] = true;
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
         if (item === 'boomerang') Quests.obj('m2', 'treasure');
         if (item === 'hammer') { Quests.obj('m8', 'hammer'); this.achieve('hammer'); }
+        if (item === 'lantern') { Quests.obj('m10', 'lantern'); this.achieve('lantern'); this.lanternOn = true; S.flags.lanternOn = true; }
     }
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts'];
+    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
@@ -455,7 +487,7 @@ const Game = {
       { n: 'You got ' + name + '!' },
       { n: def.desc },
       { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
-      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
     ];
   },
   collectPickup(p) {
@@ -467,12 +499,14 @@ const Game = {
       case 'heart': this.heal(2); AudioSys.sfx('heart'); break;
       case 'goo': this.give('goo'); AudioSys.sfx('pickup'); UI.toast('Gulep Goo +1  (' + S.inv.goo + ' total)'); break;
       case 'cog': S.inv.cog = (S.inv.cog || 0) + 1; AudioSys.sfx('pickup'); UI.toast('Cog +1  (' + S.inv.cog + ' total)'); break;
+      case 'cap': S.inv.cap = (S.inv.cap || 0) + 1; AudioSys.sfx('key'); UI.toast('Gulep Cola cap! (' + S.inv.cap + '/4)', 'obj'); break;
       default: big();
     }
   },
   drop(x, y, kind) {
     const r = Math.random();
     if (kind === 'slime' && Math.random() < 0.4) { this.add(new Pickup(x, y, 'goo', { pop: true })); return; }
+    if (kind === 'none') return;
     if (kind === 'gear' && Math.random() < 0.6) { this.add(new Pickup(x, y, 'cog', { pop: true })); return; }
     if (r < 0.3) this.add(new Pickup(x, y, 'farkle', { pop: true }));
     else if (r < 0.48 && S.hp < S.maxHp) this.add(new Pickup(x, y, 'heart', { pop: true }));
@@ -504,7 +538,7 @@ const Game = {
       '~': '#3a7bd5', 'd': '#a87a4a', 'F': '#8b5a2b', 'C': '#8a6a4a', 'c': '#1a1020', 'B': '#c05a40', 'D': '#6a3a1e', 'f': '#7ab4f8', 'g': '#9a4ad0', '*': '#7a5a30',
       '#': this.map && this.map.theme === 'factory' ? '#3a404c' : '#2b263d', '_': this.map && this.map.theme === 'factory' ? '#7a808e' : '#6a6488',
       'H': '#8a4a3a', 'y': '#8a4a3a', 'S': '#6a5a4a', 'e': '#3a5aa0', 'I': '#a8acb8', 'p': '#4a6a5a', 'O': '#1a1a22', '6': '#c8a030', '4': '#c8a030', '8': '#c8a030', '2': '#c8a030',
-      'G': '#3a2650', 'Z': '#7a2aa0', 'V': '#30b0b0', 'R': '#4a4058', 'N': '#a87a4a', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
+      '7': '#10201c', '9': '#d8e0d8', 'G': '#3a2650', 'Z': '#7a2aa0', 'V': '#30b0b0', 'R': '#4a4058', 'N': '#a87a4a', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
   },
   minimap(otherId) {
     const id = otherId || this.mapKey;
@@ -650,7 +684,7 @@ const Game = {
   discover() {
     for (const l of this.map.landmarks || []) {
       const k = this.mapKey + ':' + l.id;
-      if (S.discovered[k]) continue;
+      if (S.discovered[k] || (l.cond && !l.cond())) continue;
       if (U.dist(this.player.x, this.player.y, l.x * TILE, l.y * TILE) < 7 * TILE) {
         S.discovered[k] = true;
         if (l.icon === 'dungeon' || l.id === 'obelisk' || l.id === 'gate') UI.toast('Discovered: ' + l.label, 'obj');
@@ -672,10 +706,12 @@ const Game = {
     ctx.drawImage(this.map.baked, -cx, -cy);
     Tiles.drawAnimated(ctx, this.map, cx, cy, this.time);
     const vis = e => e.x > cx - 64 && e.x < cx + VW + 64 && e.y > cy - 32 && e.y < cy + PLAY_H + 80;
-    for (const e of this.ents) if (e.layer === 0 && vis(e)) e.draw(ctx, cx, cy);
-    const mid = this.ents.filter(e => e.layer === 1 && vis(e)).sort((a, b) => a.sortY - b.sortY);
+    const show = e => vis(e) && this.revealed(e);
+    for (const e of this.ents) if (e.layer === 0 && show(e)) e.draw(ctx, cx, cy);
+    const mid = this.ents.filter(e => e.layer === 1 && show(e)).sort((a, b) => a.sortY - b.sortY);
     for (const e of mid) e.draw(ctx, cx, cy);
-    for (const e of this.ents) if (e.layer === 2 && vis(e)) e.draw(ctx, cx, cy);
+    for (const e of this.ents) if (e.layer === 2 && show(e)) e.draw(ctx, cx, cy);
+    if (this.lanternOn) for (const e of this.ents) if (((e.o && e.o.hidden) || e.hiddenObj) && show(e) && Math.floor(this.time * 3) % 2) { this.ctx.fillStyle = '#c0fff0'; this.ctx.fillRect(Math.round(e.x - cx) + 5, Math.round(e.y - cy) - 16, 1, 1); }
     for (const q of this.particles) {
       ctx.globalAlpha = U.clamp(q.life / q.max * 1.5, 0, 1);
       ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), q.s, q.s);
@@ -723,7 +759,8 @@ const Game = {
     d.fillStyle = 'rgba(8,2,20,' + this.map.dark + ')'; d.fillRect(0, 0, VW, PLAY_H);
     d.globalCompositeOperation = 'destination-out';
     const light = (x, y, r) => { const g = d.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(x - r, y - r, r * 2, r * 2); };
-    light(this.player.x - cx, this.player.y - 8 - cy, 78);
+    light(this.player.x - cx, this.player.y - 8 - cy, this.lanternOn ? 118 : this.map.dark > 0.6 ? 42 : 78);
+    for (const e of this.ents) if (e.lit && e instanceof TileObj) light(e.x - cx, e.y - 14 - cy, 56 + Math.sin(this.time * 9 + e.x) * 3);
     for (const a of this.map.anim) if (a.ch === '+') { const x = a.tx * TILE + 8 - cx, y = a.ty * TILE + 8 - cy; if (x > -60 && x < VW + 60 && y > -60 && y < PLAY_H + 60) light(x, y, 52 + Math.sin(this.time * 9 + a.tx) * 3); }
     for (const e of this.ents) if (e instanceof Crystal || (e instanceof Prop && e.kind === 'rift') || e instanceof Boomerang) light(e.x - cx, e.y - 8 - cy, 26);
     ctx.drawImage(this.darkC, 0, 0);

@@ -18,7 +18,7 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapters 1–2 + the Gulep Dimension)
+## What's in this build (Chapters 1–3 + the Gulep Dimension)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -44,6 +44,13 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - Main quests *Parts and Labour* and a Chapter 3 hook. Side quests: *Spare Cogs* (long-range boomerang upgrade), *A Sharper Edge* (sword reforged to double damage), *Something in Warehouse 3* (a Polyester Badman jukebox), *The Incantation Posters*. Nine new NPCs.
 - New Hammer secrets back home: Murmur Cave's cracked wall now leads to a secret room, and a rock-ringed cache sits in Khummtown's meadow.
 
+### Chapter 3: The Gas Station
+- Desert region with its own tileset. Its music plays the **Gas Station Incantation** Farkum slot.
+- **The Incantation puzzle**: each pump plays a note. Harold's rule ("start at the pump the posters speak of, then the first, then the one that never works, then the one that sings loudest") plus clues on each pump give the order with no guessing. Playing it opens the forecourt.
+- **The Sunken Gas Station**: a very dark 9-room dungeon. Its item is the **Gulep Lantern**, which lights the dark, kindles braziers, reveals hidden objects, spectral bridges and veil walls, and makes phantoms visible and vulnerable.
+- Miniboss **The Night Clerk**: decoys everywhere, and only the lantern shows which clerk is real. Boss **The Siphon**: light all four braziers to drive it out of its fuel pool, dodge telegraphed tentacles, and watch it blow out flames in phase 2.
+- Side quests: *Fill 'Er Up* (a car only the lantern can see), *The 4:15* (Veronica, Old Mabel's sister, carried back to Khummtown), *Tumbleweed Roundup*, *Collect 4 For a Prize!* (lantern-revealed cola caps; upgrades tonics). Seven new NPCs.
+
 ## Project layout
 ```
 index.html              entry point
@@ -52,7 +59,7 @@ js/core/                util, bitmap font, input, audio engine
 js/config/              audio-config.js (MUSIC SLOTS), tracks.js (chiptunes)
 js/gfx/                 procedural pixel-art sprites and tiles
 js/world/               maps.js, npcs.js (dialogue), quests.js (items/quests/achievements)
-js/game/                entities (+ entities-gulep, entities-industrial), dialogue, save, ui, game
+js/game/                entities (+ -gulep, -industrial, -gasstation), dialogue, save, ui, game
 js/main.js              boot + loop + responsive layout
 music/ sfx/             put your own audio files here
 ```
@@ -60,7 +67,7 @@ music/ sfx/             put your own audio files here
 ## Adding real Farkum Productions music
 Edit `js/config/audio-config.js`. Every slot defaults to an original chiptune; set `file` to use a recording, e.g.
 `dirty_deckhand: { file: 'music/dirty_deckhand.mp3', synth: 'deckhand', volume: 1 }`.
-Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `gulep_overworld`, and others. Sound effects can be overridden in `SFX_CONFIG`.
+Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `gulep_overworld`, and others. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
@@ -70,4 +77,4 @@ Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_h
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
 ## Roadmap
-The Gas Station, Gulep Plains, Neon District, The Unknown and dungeons 2–8, following the development booklet.
+Gulep Plains (Gulep Temple and the Grappling Device), Neon District, Polyester Fortress, The Unknown and the remaining dungeons, following the development booklet.

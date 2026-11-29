@@ -74,6 +74,14 @@ const TRACKS = {
       { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
     ]
   },
+  sunken: { // Sunken Gas Station — drips, hum and a lonely melody
+    bpm: 84, channels: [
+      { wave: 'sine', vol: 0.11, notes: 'A4 - - - . . C5 - | B4 - - - . . E4 - | A4 - - - . . C5 - | D5 - - - C5 - B4 - | A4 - - - . . E5 - | D5 - C5 - B4 - G#4 - | A4 - - - - - . . | . . . . . . . . ' },
+      { wave: 'triangle', vol: 0.22, notes: 'A1 - - - - - - - | E2 - - - - - - - | F1 - - - - - - - | E1 - - - - - - - ' },
+      { wave: 'pulse12', vol: 0.025, notes: '. . . E6 . . . . | . . . . . C6 . . | . E6 . . . . . . | . . . . B5 . . . ' },
+      { wave: 'drums', vol: 0.25, notes: 'k . . . . . . . | . . . h . . . . ' },
+    ]
+  },
   gulepworld: { // Gulep Khummtown — the town theme, folded wrong
     bpm: 88, channels: [
       { wave: 'pulse12', vol: 0.09, notes: 'E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - A5 - G#5 - E5 C5 | D5 - - - . . . . | E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - D5 - B4 - G#4 B4 | C5 - - - . . . . ' },
