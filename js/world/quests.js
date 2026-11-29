@@ -13,7 +13,7 @@ const ITEMS = {
   lantern:   { name: 'Gulep Lantern', icon: 'lantern', type: 'equip', usable: true, desc: 'Burns with cold teal fire. {ITEM} to switch it on or off. Lights the dark, kindles braziers, reveals hidden things, spectral bridges and false walls, and shows phantoms for what they are.' },
   grapple:   { name: 'Grappling Device', icon: 'grapple', type: 'equip', usable: true, desc: 'A spring-loaded hook on a very long chain. {ITEM} to fire it straight ahead. Latch onto grapple posts to fly across gaps, and snag far-off items or small creatures.' },
   flame:     { name: 'Flame Projector', icon: 'flame', type: 'equip', usable: true, desc: 'A pocket flamethrower made from a leaf blower and bad decisions. {ITEM} to breathe fire. Burns polyester curtains and bushes, lights fire torches, and roasts enemies.' },
-  boots:     { name: 'Ancient Boots', icon: 'boots', type: 'equip', future: true, desc: 'Swift feet, sure footing.' },
+  boots:     { name: 'Ancient Boots', icon: 'boots', type: 'equip', usable: true, desc: 'Boots older than Khummtown, soled with something that refuses to conduct. You move faster wherever you go, static carpets can\'t hurt you, and {ITEM} dashes forward, bowling over foes.' },
   shifter:   { name: 'Dimension Shifter', icon: 'shifter', type: 'equip', usable: true, desc: 'Girtha\'s masterpiece. Stand on a Shift Pad and press {ITEM} to cross into the Gulep Dimension. Press {ITEM} anywhere over there to come back — unless something solid is in the way on our side.' },
   // ---- consumables ----
   tonic:     { name: 'Gulep Tonic', icon: 'tonic', type: 'consumable', usable: true, heal: 4, desc: 'Fizzy, purple, faintly humming. Restores 2 hearts. Equip it and press {ITEM} to drink.' },
@@ -40,6 +40,8 @@ const ITEMS = {
   mkey:      { name: 'Maintenance Key', icon: 'key', type: 'quest', desc: 'DJ Volt\'s brother\'s key to the Neon Underground. Smells of ozone and noodles.' },
   pepper:    { name: 'Gulep Pepper', icon: 'pepper', type: 'collectible', desc: 'A violet pepper that only grows in the Dreaming Plains. It is spicy in two dimensions.' },
   crystalball: { name: 'Crystal Ball', icon: 'crystalball', type: 'quest', desc: 'Madame Glow\'s crystal ball. Something is swirling inside. It might be the future. It might be soup.' },
+  thread:    { name: 'Polyester Thread', icon: 'thread', type: 'quest', desc: 'A single shimmering thread from the Polyester Fortress. Glenda would lose her mind.' },
+  resignation: { name: 'Resignation Letter', icon: 'letter', type: 'quest', desc: 'Shiny Steve\'s resignation, addressed to Mr. Tarp. It is three pages long and mostly complaints about static.' },
   jar:       { name: 'Seam Jar', icon: 'jar', type: 'quest', desc: 'An empty jar with a very complicated lid. Girtha says it can hold "a bit of a hole."' },
   seam:      { name: 'Bottled Seam', icon: 'seam', type: 'quest', desc: 'A jar humming with a captured piece of the tear between worlds. Do not shake.' },
   book:      { name: 'Black Book', icon: 'book', type: 'quest', desc: 'It belongs to whoever owns it.' },
@@ -134,7 +136,14 @@ const QUESTS = {
     rewardText: '175 Farkles', reward: () => Game.give('farkles', 175) },
   m15: { type: 'main', name: 'Dress Code: Shiny', giver: 'Polyester Badman',
     desc: 'Polyester Badman has invited you to his Fortress. He plans to fold both worlds together in "The Big Switch-On."',
-    objectives: [{ id: 'go', text: 'Storm the Polyester Fortress (Chapter 6 — coming soon)' }],
+    objectives: [
+      { id: 'dress', text: 'Get past the Fortress force-field (dress code: shiny)' },
+      { id: 'boots', text: 'Claim the Fortress\'s treasure' },
+      { id: 'badman', text: 'Confront Polyester Badman in his penthouse' }],
+    rewardText: '200 Farkles', reward: () => Game.give('farkles', 200) },
+  m16: { type: 'main', name: 'Into the Unknown', giver: 'Girtha Khumm',
+    desc: 'Badman fled through a seam into The Unknown, where both worlds meet. The Big Switch-On is already running inside the Dimension\'s Core.',
+    objectives: [{ id: 'go', text: 'Step through the seam Badman left in his penthouse' }],
     rewardText: '???', reward: () => {} },
   // ---------------- SIDE ----------------
   s_ball: { type: 'side', name: 'Pip\'s Lost Ball', giver: 'Pip',
@@ -221,6 +230,14 @@ const QUESTS = {
     desc: 'Madame Glow\'s crystal ball vanished into the Underground. She can\'t see the future without it, which she finds deeply ironic.',
     objectives: [{ id: 'find', text: 'Find the crystal ball in the Underground' }, { id: 'return', text: 'Return it to Madame Glow' }],
     rewardText: '70 Farkles + a fortune', reward: () => Game.give('farkles', 70) },
+  s_thread: { type: 'side', name: 'One Thread', giver: 'Glenda',
+    desc: 'Glenda once asked for a single thread from the Polyester Fortress. Now you\'ve actually been there.',
+    objectives: [{ id: 'find', text: 'Find a polyester thread in the Fortress' }, { id: 'give', text: 'Give it to Glenda in Khummtown' }],
+    rewardText: 'Piece of Heart', reward: () => {} },
+  s_steve: { type: 'side', name: 'Steve Quits', giver: 'Shiny Steve',
+    desc: 'After his mech exploded, Shiny Steve has decided to quit. He needs his resignation delivered to Mr. Tarp at the P.B. Relay.',
+    objectives: [{ id: 'deliver', text: 'Deliver Steve\'s resignation to Mr. Tarp (P.B. Relay)' }],
+    rewardText: '80 Farkles', reward: () => Game.give('farkles', 80) },
   s_badman: { type: 'side', name: 'Polyester Sightings', giver: 'Glenda',
     desc: 'Glenda is Khummtown\'s biggest Polyester Badman fan. She wants to see someone dress the part.',
     objectives: [{ id: 'jacket', text: 'Get a Polyester Jacket (Wendel\'s shop)' }, { id: 'show', text: 'Wear it and show Glenda' }],
@@ -259,6 +276,9 @@ const ACHIEVEMENTS = {
   dj:         { name: 'Drop the Bass', desc: 'Defeat DJ Glowbot.' },
   staticking: { name: 'Grounded', desc: 'Defeat the Static King.' },
   farkum:     { name: 'Farkum Productions Presents', desc: 'Relight the FARKUM PRODUCTIONS sign.' },
+  boots:      { name: 'Fleet Feet', desc: 'Obtain the Ancient Boots.' },
+  mecha:      { name: 'Steve Down', desc: 'Defeat Mecha-Steve.' },
+  badman:     { name: 'Unwrinkled', desc: 'Defeat Polyester Badman in his penthouse.' },
   unique:     { name: 'The Unique One', desc: 'All things are nothing to me.', secret: true }, // never listed until earned
 };
 

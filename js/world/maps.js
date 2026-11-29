@@ -884,6 +884,7 @@ MAPS.temple = buildTemple;
 MAPS.neon = buildNeon;
 MAPS.karaoke = buildKaraoke;
 MAPS.underground = buildUnderground;
+MAPS.fortress = buildFortress;
 GULEP_MAPS.plains = true;
 GULEP_MAPS.temple = true;
 MAPS.gasstore = buildGasStore;
@@ -1111,7 +1112,7 @@ function buildNeon() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 49 || y > 33) g[y][x] = 'H';
   B.rect(g, 25, 2, 2, 34, '=');                               // Main Street (north-south)
   B.rect(g, 2, 17, 48, 2, '=');                               // Glow Avenue (east-west)
-  g[0][25] = 'H'; g[0][26] = 'H'; g[1][25] = 'g'; g[1][26] = 'g';   // fortress gate (next chapter)
+  B.rect(g, 25, 0, 2, 2, '=');                               // fortress gate (force-field object below)
   // subway kiosk
   B.rect(g, 10, 25, 5, 4, 'H'); B.rect(g, 11, 26, 3, 2, '.'); g[25][12] = '.'; g[27][12] = '!';
   // back alley with a polyester curtain
@@ -1141,7 +1142,7 @@ function buildNeon() {
       { x: 43, y: 9, locked: 'POLY-ESTHER\'S BOUTIQUE. "BY APPOINTMENT ONLY. APPOINTMENTS BY STATIC ONLY."' },
       { x: 34, y: 26, locked: 'THE STATIC — the hottest club in the district. The door crackles when you touch it. Members only.' },
       { x: 44, y: 27, locked: 'An empty office under the giant sign. The door has FARKUM PRODUCTIONS stencilled on it in faded paint.' },
-      { x: 25, y: 1, w: 2, locked: 'THE POLYESTER FORTRESS — VIP ENTRANCE. A shimmering polyester force-field blocks the way. (Chapter 6)' },
+      { x: 25, y: 0, w: 2, to: 'fortress', tx: 30, ty: 31, dir: 'up' },
     ],
     objects: [
       { type: 'neonsign', x: 4, y: 3, text: 'ZUE HUA KARAOKE', color: '#ff60c0' },
@@ -1152,6 +1153,7 @@ function buildNeon() {
       { type: 'neonsign', x: 10, y: 24, text: 'UNDERGROUND', color: '#ff8020' },
       { type: 'farkumsign', x: 40, y: 20 },
       { type: 'gate', id: 'subwayGate', x: 12, y: 25, w: 1, h: 1, open: () => !!S.flags.subwayOpen },
+      { type: 'forcefield', x: 25, y: 1, w: 2, h: 1, open: () => !!S.flags.chapter5 && S.outfit === 'poly' },
       { type: 'generator', x: 3, y: 13 }, { type: 'generator', x: 46, y: 12 }, { type: 'generator', x: 19, y: 29 }, { type: 'generator', x: 37, y: 30 },
       lamp(24, 6, '#ff60c0'), lamp(27, 6, '#40e0d0'), lamp(24, 13, '#ffd040'), lamp(27, 13, '#ff60c0'), lamp(24, 24, '#40e0d0'), lamp(27, 24, '#ffd040'),
       lamp(24, 30, '#ff60c0'), lamp(27, 30, '#40e0d0'), lamp(8, 16, '#ffd040'), lamp(16, 19, '#ff60c0'), lamp(38, 16, '#40e0d0'), lamp(45, 19, '#ffd040'),
@@ -1271,6 +1273,90 @@ function buildUnderground() {
       if (key === '1,2') Quests.obj('m14', 'underground');
       if (key === '0,1' && !S.flags.und_mini) { Game.lockRoom('miniboss'); UI.banner('DJ GLOWBOT', 'Now playing: your doom (extended mix)'); }
       if (key === '1,0' && !S.flags.neon_boss) { Game.lockRoom('boss'); UI.banner('THE STATIC KING', 'Ruler of the Generator Core'); }
+    },
+  };
+}
+
+
+// ===========================================================================
+// CHAPTER 6 DUNGEON — THE POLYESTER FORTRESS
+//   (0,0) The Vault        (1,0) PENTHOUSE (Badman)   (2,0) Wardrobe (boss key)
+//   (0,1) Steve's Hangar   (1,1) Grand Hall           (2,1) Static Gauntlet
+//   (0,2) Laundry          (1,2) Foyer                (2,2) Dressing Room
+// ===========================================================================
+function buildFortress() {
+  const B = MapBuild, W = 60, H = 33;
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); hOpen(0, 2); hOpen(1, 2); hOpen(0, 1); hOpen(1, 1);
+  B.rect(g, 56, 10, 2, 2, '_');
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  // foyer: static carpet with a visible safe cross-shaped path
+  B.rect(g, 21, 24, 18, 5, 'a'); B.rect(g, 29, 24, 2, 5, '_'); B.rect(g, 21, 26, 18, 1, '_');
+  // laundry: conveyors pushing west
+  B.rect(g, 3, 24, 14, 7, '4');
+  // dressing room: curtains hiding an alcove
+  B.rect(g, 52, 23, 1, 9, 'U');
+  // grand hall: carpet ring decor
+  B.rect(g, 24, 13, 12, 1, 'a'); B.rect(g, 24, 19, 12, 1, 'a');
+  // vault: carpet band
+  B.rect(g, 1, 4, 18, 3, 'a');
+  // gauntlet: carpet everywhere but the edges
+  B.rect(g, 42, 12, 16, 9, 'a');
+  // wardrobe: pit
+  B.rect(g, 41, 3, 18, 3, '3');
+  // penthouse pillars
+  g[2][22] = 'i'; g[2][37] = 'i';
+  const F = () => S.flags;
+  const vents = [];
+  [[8, 0], [12, 1.2]].forEach(([x, ph]) => { for (let y = 24; y <= 30; y++) vents.push({ type: 'vent', x, y, period: 2.6, phase: ph, on: 0.9 }); });
+  return {
+    id: 'fortress', name: 'Polyester Fortress', subtitle: 'Shiny. Static. Utterly wrinkle-free.', region: 'unknown', type: 'dungeon', theme: 'fortress', music: 'fortress', bossMusic: 'polyester_badman', rooms: true, dark: 0.15, outside: '0',
+    rows: B.rows(g),
+    warps: [{ x: 29, y: 32, w: 2, to: 'neon', tx: 25.5, ty: 2.8, dir: 'down' }],
+    objects: [
+      { type: 'sign', x: 33, y: 30, text: 'A gold plaque: "WELCOME TO THE POLYESTER FORTRESS. PLEASE KEEP TO THE INSULATED PATH. STATIC IS FOR VIPs."' },
+      ...vents,
+      { type: 'chest', id: 'for_key1', x: 2, y: 27, item: 'key' },
+      { type: 'chest', id: 'for_key2', x: 57, y: 27, item: 'key', hidden: true },
+      { type: 'pickup', id: 'thread', item: 'thread', x: 55, y: 24, cond: () => Quests.active('s_thread') || !S.flags.got_thread },
+      { type: 'lockdoor', id: 'for_lock1', x: 20, y: 15, w: 1, h: 3 },
+      { type: 'lockdoor', id: 'for_lock2', x: 39, y: 15, w: 1, h: 3 },
+      { type: 'bossdoor', id: 'for_boss', x: 29, y: 11, w: 2, h: 1 },
+      { type: 'sign', x: 32, y: 12, text: 'PENTHOUSE ▲ — PRIVATE. Mr. Badman is "getting ready." He has been getting ready for six hours.' },
+      { type: 'gate', id: 'fShutW2', x: 19, y: 15, w: 1, h: 3, open: () => !Game.roomLock },
+      { type: 'chest', id: 'for_boots', x: 9, y: 13, item: 'boots', big: true, appear: () => F().for_mini },
+      { type: 'plate', x: 2, y: 8, timer: 'vault', dur: 3.6 },
+      { type: 'gate', id: 'vaultGate', x: 15, y: 2, w: 1, h: 1, open: () => Game.timer('vault') > 0 },
+      { type: 'chest', id: 'for_hp', x: 17, y: 2, item: 'heartpiece' },
+      { type: 'sign', x: 4, y: 9, text: 'THE VAULT: "Only the very fast deserve the very shiny."' },
+      { type: 'post', x: 49, y: 1 }, { type: 'post', x: 51, y: 7 },
+      { type: 'chest', id: 'for_pass', x: 52, y: 1, item: 'bosskey', big: true },
+      { type: 'gate', id: 'fShutB2', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+      { type: 'mirror', x: 23, y: 3 }, { type: 'mirror', x: 36, y: 3 }, { type: 'mirror', x: 30, y: 8 },
+      { type: 'pickup', id: 'hc_fortress', item: 'heart_container', x: 29, y: 6, cond: () => F().for_boss },
+      { type: 'rift', x: 34, y: 6, cond: () => F().for_boss },
+    ],
+    enemies: [
+      { t: 'lint', x: 25, y: 30 }, { t: 'lint', x: 34, y: 30 }, { t: 'gearbot', x: 33, y: 23 },
+      { t: 'gearbot', x: 15, y: 26 },
+      { t: 'phantom', x: 46, y: 28 }, { t: 'lint', x: 44, y: 24 },
+      { t: 'lint', x: 26, y: 16 }, { t: 'lint', x: 34, y: 16 }, { t: 'turret', x: 30, y: 20 },
+      { t: 'mechasteve', x: 9.5, y: 17, cond: () => !F().for_mini },
+      { t: 'wisp', x: 9, y: 2 },
+      { t: 'gearbot', x: 48, y: 17 }, { t: 'gearbot', x: 53, y: 14 }, { t: 'turret', x: 57, y: 12 },
+      { t: 'wisp', x: 44, y: 8 },
+      { t: 'badman', x: 29.5, y: 4.5, cond: () => !F().for_boss },
+    ],
+    landmarks: [{ id: 'for_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onLoad() { S.discovered.region_unknown = true; Quests.obj('m15', 'dress'); },
+    onRoomEnter(key) {
+      if (key === '0,1' && !S.flags.for_mini) { Game.lockRoom('miniboss'); UI.banner('MECHA-STEVE', 'He got a promotion. And a robot.'); }
+      if (key === '1,0' && !S.flags.for_boss) { Game.lockRoom('boss'); UI.banner('POLYESTER BADMAN', 'Seven feet of synthetic menace'); }
     },
   };
 }

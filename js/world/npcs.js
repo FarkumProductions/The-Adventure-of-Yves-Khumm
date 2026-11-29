@@ -115,6 +115,18 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
+const CUTSCENES_C6 = {
+  badmanDown: () => [
+    say('Polyester Badman', 'You... you WRINKLED me. Do you have ANY idea how long it takes to steam this cape?'),
+    say('Polyester Badman', 'No matter. The Big Switch-On is already running. Every drop of Gulep you failed to stop is pouring into the Dimension\'s Core.'),
+    say('Polyester Badman', 'In a few hours the two worlds fold flat, and I\'ll be waiting at the crease. Do drop by The Unknown, little Khumm. Wear something nice.'),
+    N('Badman tears a seam in the air and steps through. It almost closes behind him with a smug little zip — but not quite.'),
+    say('Girtha', 'Yves! Can you hear me? The Shifter\'s going haywire. Both worlds are bleeding into each other!'),
+    say('Girtha', 'There\'s a place where every seam meets. The old Khumm notes call it The Unknown. If that seam is still open, it leads straight there.'),
+    say('Girtha', 'I can\'t follow you. But I can tell you this: whatever is waiting in there, it\'s been waiting for a Khumm a very long time.'),
+    { fn: () => { Quests.obj('m15', 'badman'); Quests.complete('m15'); Quests.start('m16'); Game.chapter6End(); } },
+  ],
+};
 const CUTSCENES_C5 = {
   staticDown: () => [
     N('The Static King crackles, sputters... and grounds out with a sad little zap.'),
@@ -206,7 +218,7 @@ const CUTSCENES = Object.assign({
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4, CUTSCENES_C5);
+}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4, CUTSCENES_C5, CUTSCENES_C6);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -248,6 +260,12 @@ const THINGS = {
   },
   slick: () => [N('A heaving wall of purple goo blocks the East Road. Dozens of eyes blink at you, unbothered.'),
     N(S.items.shifter ? 'Thin purple threads trail from it into thin air — as if it\'s being fed from somewhere you can\'t see.' : 'Your sword would just get stuck. Possibly forever.')],
+  forcefield: () => S.outfit === 'poly'
+    ? [N('The force-field ripples at your shiny jacket... and parts like a curtain.')]
+    : [N('A shimmering wall of pure static. A sign: "DRESS CODE: SHINY. NO EXCEPTIONS. — P.B."'), N(S.qitems.jacket ? 'Maybe if you were wearing something a bit more... polyester.' : 'Somewhere, someone must sell something shiny enough.')],
+  fortressRift: () => MAPS.unknown
+    ? [N('The seam Badman left behind hums with both worlds at once. You step through...'), { fn: () => { Quests.obj('m16', 'go'); Game.warp('unknown', 20 * TILE, 30 * TILE, 'up'); } }]
+    : [N('The seam hums with both worlds at once. You can feel The Unknown on the other side — but it isn\'t ready for you yet.'), N('(Chapter 7: The Unknown is under construction at Farkum Productions.)')],
   lyrics: () => [N('A glittery poster of lyrics: "ZUE HUA PIAO PIAO" — the house anthem.'),
     N('"Petals drift on the evening tide, / Lanterns glow on the riverside,"'),
     N('"Zue hua piao piao, the snow comes down, / Softly, softly over the town."')],
@@ -439,6 +457,10 @@ const NPCS = [
         if (S.qitems.jacket) return ['You HAVE the jacket and you\'re not WEARING it?! Put it on! (Open the menu, go to Items, select the jacket.)'];
         return ['Wendel\'s shop, just north. Polyester Jacket. Eighty Farkles. Worth every one.'];
       }
+      if (S.qitems.thread) return ['Is that... a THREAD? From THE Polyester Fortress? I\'m going to faint. I\'m going to frame it. I\'m going to faint AGAIN.',
+        'Take this. I won it at a Badman convention. It\'s a piece of somebody\'s heart, and I need room on my shelf for the thread.',
+        { fn: () => { S.qitems.thread = false; if (!Quests.has('s_thread')) Quests.start('s_thread'); Quests.obj('s_thread', 'give'); } }, { get: 'heartpiece' }, { fn: () => Quests.complete('s_thread') }];
+      if (Quests.done('s_badman') && S.flags.for_boss && !Quests.has('s_thread')) return ['You went INTO the Polyester Fortress?! Bring me a thread. Just one thread. That\'s all I\'ve ever wanted.', { fn: () => Quests.start('s_thread') }];
       return cycle('glenda_after', [['Polyester Badman sightings are up 300% this week. Most of them are just you.'], ['If you ever go to the Polyester Fortress... bring me a thread. Just one thread.']]);
     } },
   { id: 'david_home', name: 'David', look: 'david', map: 'khummtown', x: 34.5, y: 26, dir: 'down', cond: () => S.flags.davidHome,
@@ -888,6 +910,9 @@ const NPCS = [
     } },
   { id: 'tarp', name: 'Mr. Tarp', look: 'tarp', map: 'relay', x: 10.5, y: 6.4, dir: 'down',
     talk: () => {
+      if (S.qitems.resignation && Quests.active('s_steve')) return ['A letter? From STEVE? "Dear Mr. Tarp, I quit, I quit, I QUIT..." Three pages. Mostly about static.',
+        'Very well. I shall sign it. In glitter, as is tradition. Here — his severance. Give it to... oh, keep it. You earned it more than he did.',
+        { fn: () => { S.qitems.resignation = false; Quests.obj('s_steve', 'deliver'); Quests.complete('s_steve'); } }];
       const first = !Quests.objDone('m12', 'relay');
       return [
         ...(first ? ['Welcome to the P.B. Relay. You are not on the list. Nobody is on the list. The list is very shiny and completely empty.'] : []),
@@ -964,10 +989,14 @@ const NPCS = [
       ['Polyester Badman\'s guys came through and took all the generator power. Now my high score is in the DARK. Do you know how sad that is?'],
     ]) },
   { id: 'steve', name: 'Shiny Steve', look: 'steve', map: 'neon', x: 23.5, y: 4.2, dir: 'down',
-    talk: () => cycle('steve', [
+    talk: () => S.flags.for_mini ? (Quests.done('s_steve') ? cycle('steve_quit', [['Unemployed and loving it. I\'m thinking of opening a laundromat. Ironic.']]) : Quests.active('s_steve') ? ['Did you give Tarp my letter yet? The relay, out on the Plains. He has to sign it. In GLITTER.'] : [
+      'You... you blew up my mech. My beautiful mech. You know what? I\'m DONE. Done with static. Done with shiny. Done with Badman.',
+      'Take this to Mr. Tarp at the P.B. Relay. My resignation. Three pages. Mostly about static.', { get: 'resignation' }, { fn: () => Quests.start('s_steve') }])
+    : S.outfit === 'poly' && S.flags.chapter5 ? ['Whoa. Look at you. SHINY. ...Fine. The force-field will let you through. Don\'t tell him I said you looked good.']
+    : cycle('steve', [
       ['Halt. This is the VIP entrance to the Polyester Fortress. You are not VIP. You are not even P.'],
       ['The force-field only opens for the truly shiny. Mr. Badman says that\'s a metaphor. I think it\'s about laundry.'],
-      ...(Quests.has('m15') ? [['He... INVITED you? Ugh. Fine. But the force-field is still on. Come back when you\'re shinier. (Chapter 6.)']] : []),
+      ...(Quests.has('m15') ? [['He INVITED you? Ugh. Fine. But the force-field only opens for the truly SHINY. Wendel\'s shop in Khummtown sells a Polyester Jacket, if you must.']] : []),
     ]) },
   { id: 'bouncer', name: 'The Bouncer', look: 'bouncer', map: 'neon', x: 35.5, y: 28.2, dir: 'down',
     talk: () => cycle('bouncer', [['Members only.'], ['Still members only.'], ['...The DJ in the Underground? Glowbot? He used to play here. Then he started playing FOR the generators. Never trust a DJ who plays for machines.']]) },

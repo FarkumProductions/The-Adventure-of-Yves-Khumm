@@ -230,6 +230,15 @@ const Game = {
       UI.banner('VICTORY!', 'Grindgut gutters out');
       this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
       this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
+    } else if (kind === 'fortress_mini') {
+      S.flags.for_mini = true; this.achieve('mecha');
+      UI.banner('VICTORY!', 'Mecha-Steve has been decommissioned');
+    } else if (kind === 'badman') {
+      S.flags.for_boss = true; this.achieve('badman');
+      UI.banner('...VICTORY?', 'Polyester Badman is wrinkled — but not beaten');
+      this.add(new Pickup(29 * TILE + 8, 6 * TILE + 14, 'heart_container', { id: 'hc_fortress', pop: true }));
+      this.add(new Prop({ type: 'rift', x: 34, y: 6 }));
+      this.delay(2.2, () => this.whenFree(() => Dialogue.start(CUTSCENES.badmanDown())));
     } else if (kind === 'neon_mini') {
       S.flags.und_mini = true; this.achieve('dj');
       UI.banner('VICTORY!', 'DJ Glowbot has left the building');
@@ -277,6 +286,14 @@ const Game = {
     this.whenFree(() => {
       AudioSys.jingle('victory');
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
+    });
+  },
+  chapter6End() {
+    if (S.flags.chapter6) return;
+    S.flags.chapter6 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 6 COMPLETE', ['The Polyester Fortress', '', 'Badman is wrinkled, furious, and gone — through', 'a seam into The Unknown, where the Big Switch-On', 'is already folding both worlds together.', '', 'The seam in the penthouse is still open.'], () => this.autosave());
     });
   },
   chapter5End() {
@@ -336,7 +353,7 @@ const Game = {
   updateMusic() {
     if (!this.map) return;
     let slot = this.map.music;
-    if (this.roomLock) slot = this.lockKind === 'miniboss' ? 'miniboss' : 'boss';
+    if (this.roomLock) slot = this.lockKind === 'miniboss' ? 'miniboss' : (this.map.bossMusic || 'boss');
     else if (this.musicOver) slot = this.musicOver;
     else if (this.vision) slot = 'gulep';
     else if (this.map.musicZones) {
@@ -506,6 +523,7 @@ const Game = {
       case 'cap': S.inv.cap = (S.inv.cap || 0) + n; break;
       case 'page': S.inv.page = (S.inv.page || 0) + n; break;
       case 'pepper': S.inv.pepper = (S.inv.pepper || 0) + n; break;
+      case 'thread': case 'resignation': S.qitems[item] = true; if (item === 'thread') Quests.obj('s_thread', 'find'); break;
       case 'mkey': S.qitems.mkey = true; S.flags.subwayOpen = true; break;
       case 'crystalball': S.qitems.crystalball = true; Quests.obj('s_fortune', 'find'); break;
       case 'lamb': S.qitems.lamb = true; break;
@@ -515,6 +533,7 @@ const Game = {
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
         if (item === 'boomerang') Quests.obj('m2', 'treasure');
         if (item === 'hammer') { Quests.obj('m8', 'hammer'); this.achieve('hammer'); }
+        if (item === 'boots') { Quests.obj('m15', 'boots'); this.achieve('boots'); }
         if (item === 'flame') { Quests.obj('m14', 'flame'); this.achieve('flame'); }
         if (item === 'grapple') { Quests.obj('m12', 'grapple'); this.achieve('grapple'); }
         if (item === 'lantern') { Quests.obj('m10', 'lantern'); this.achieve('lantern'); this.lanternOn = true; S.flags.lanternOn = true; }
@@ -522,7 +541,7 @@ const Game = {
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb', 'flame', 'mkey', 'crystalball'];
+    const unique = ['boots', 'thread', 'sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb', 'flame', 'mkey', 'crystalball'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
@@ -532,7 +551,7 @@ const Game = {
       { n: 'You got ' + name + '!' },
       { n: def.desc },
       { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
-      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'flame') UI.toast('Flame Projector equipped! Burn curtains, light fire torches.', 'quest'); if (item === 'grapple') UI.toast('Grappling Device equipped! Aim at posts to cross gaps.', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'boots') UI.toast('Ancient Boots! You\'re faster now, and ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' dashes.', 'quest'); if (item === 'flame') UI.toast('Flame Projector equipped! Burn curtains, light fire torches.', 'quest'); if (item === 'grapple') UI.toast('Grappling Device equipped! Aim at posts to cross gaps.', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
     ];
   },
   collectPickup(p) {
@@ -655,7 +674,12 @@ const Game = {
     const p = this.player;
     if (!frozen) {
       p.update(dt);
-      const cv = Tiles.conv(this.map.tile(Math.floor(p.x / TILE), Math.floor((p.y - 2) / TILE)));
+      const under = this.map.tile(Math.floor(p.x / TILE), Math.floor((p.y - 2) / TILE));
+      if (under === 'a' && !S.items.boots && p.state !== 'dash') {
+        this.zapT = (this.zapT || 0) - dt;
+        if (this.zapT <= 0) { this.zapT = 0.6; if (p.hurt(1, p.x, p.y - 4)) { this.burst(p.x, p.y - 6, '#a0f0ff', 6); if (!S.flags.zapHint) { S.flags.zapHint = true; UI.toast('Static carpet! Something insulated on your feet would help.', 'obj'); } } }
+      } else this.zapT = 0;
+      const cv = Tiles.conv(under);
       if (cv && p.state !== 'dead' && p.state !== 'hold') {
         const f = this.map.convFlip && this.map.convFlip(Math.floor(p.x / TILE), Math.floor((p.y - 2) / TILE)) ? -1 : 1;
         this.move(p, cv[0] * f * 80 * dt, cv[1] * f * 80 * dt);

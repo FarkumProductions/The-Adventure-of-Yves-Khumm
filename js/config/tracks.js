@@ -74,6 +74,13 @@ const TRACKS = {
       { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
     ]
   },
+  fortress: { // Polyester Fortress — swanky, sinister lounge
+    bpm: 100, channels: [
+      { wave: 'pulse25', vol: 0.08, notes: 'C5 . Eb5 . G5 - F5 . | Eb5 . D5 . C5 - - . | Bb4 . D5 . F5 - Eb5 . | D5 - - - . . . . | C5 . Eb5 . G5 - Bb5 . | Ab5 . G5 . F5 - Eb5 . | D5 . F5 . Ab5 - G5 . | C5 - - - . . . . ' },
+      { wave: 'triangle', vol: 0.24, notes: 'C3 . G2 . C3 . G2 . | Ab2 . Eb3 . Ab2 . Eb3 . | Bb2 . F3 . Bb2 . F3 . | G2 . D3 . G2 . B2 . ' },
+      { wave: 'drums', vol: 0.4, notes: 'k . h . s . h h | k . h k s . o .' },
+    ]
+  },
   neon: { // Neon District — late-night synthwave
     bpm: 108, channels: [
       { wave: 'sawtooth', vol: 0.045, notes: 'A4 - - C5 - - E5 - | D5 - - - C5 - B4 - | A4 - - C5 - - G5 - | F5 - - - E5 - - - | A4 - - C5 - - E5 - | D5 - - - C5 - D5 - | E5 - - - G5 - A5 - | A5 - - - - - . . ' },

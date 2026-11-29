@@ -87,6 +87,16 @@ class Player extends Ent {
       case 'grapple':
         if (!this.hook || this.hook.dead) { this.hook = null; this.state = 'normal'; }
         break;
+      case 'dash': {
+        this.dashT += dt;
+        const r = Game.move(this, this.rollV.x * 255 * dt, this.rollV.y * 255 * dt, { nudge: true });
+        Game.dust(this.x, this.y); this.invuln = Math.max(this.invuln, 0.05);
+        const box = { x: this.x - 9, y: this.y - 16, w: 18, h: 18 };
+        for (const e of Game.ents) if (e.enemy && !e.dead && !this.hit.has(e) && Game.inActiveRoom(e) && U.overlap(box, e.box())) { this.hit.add(e); e.hurt(2, this.x - this.rollV.x * 10, this.y - 6 - this.rollV.y * 10, 'dash'); }
+        if (r.hitX || r.hitY) { Game.shake(0.15, 2); AudioSys.sfx('clank'); this.state = 'normal'; this.rollCd = 0.3; }
+        if (this.dashT >= 0.45) { this.state = 'normal'; this.rollCd = 0.25; }
+        break;
+      }
       case 'hammer':
         this.hammerT += dt;
         if (!this.hammerDone && this.hammerT >= 0.17) { this.hammerDone = true; Game.hammerStrike(this.swordBox(), this); }
@@ -108,7 +118,7 @@ class Player extends Ent {
     }
   }
   walk(a, dt, mult, keepDir) {
-    const speed = 74 * mult;
+    const speed = 74 * mult * (S.items.boots ? 1.3 : 1);
     this.moving = (Math.abs(a.x) > 0.1 || Math.abs(a.y) > 0.1) && mult > 0;
     if (this.moving) {
       if (!keepDir) {
@@ -152,6 +162,13 @@ class Player extends Ent {
       if (Game.lanternOn && onLantern) { UI.toast('Turning the lantern off here would be a terrible idea.'); AudioSys.sfx('error'); return; }
       Game.lanternOn = !Game.lanternOn; S.flags.lanternOn = Game.lanternOn;
       AudioSys.sfx(Game.lanternOn ? 'heart' : 'menuBack'); if (Game.lanternOn) Game.sparkle(this.x, this.y - 12, '#80f0e0');
+      return;
+    }
+    if (it === 'boots') {
+      if (this.rollCd > 0) return;
+      const m = Math.hypot(a.x, a.y);
+      this.rollV = m > 0.2 ? { x: a.x / m, y: a.y / m } : { ...U.dirVec[this.dir] };
+      this.state = 'dash'; this.dashT = 0; this.hit.clear(); AudioSys.sfx('roll'); AudioSys.sfx('charge');
       return;
     }
     if (it === 'flame') { if (this.flame) return; this.flame = new FlameJet(this); Game.add(this.flame); this.interactT = 0.4; return; }
@@ -311,7 +328,7 @@ class Boomerang extends Ent {
       if (e.enemy && Game.inActiveRoom(e) && U.overlap(b, e.box())) { this.hitSet.add(e); e.boomHit(this); this.ret = true; }
       else if (e instanceof Crystal && U.overlap(b, e.box())) { this.hitSet.add(e); e.hit(); this.ret = true; }
       else if (e instanceof Pickup && !e.carried && U.overlap(b, e.box())) { e.carried = this; this.carry.push(e); }
-      else if (typeof Lever !== 'undefined' && e instanceof Lever && U.overlap(b, e.box())) { this.hitSet.add(e); e.hit('boom'); this.ret = true; }
+      else if (e.hit && e instanceof TileObj && !(e instanceof Crystal) && U.overlap(b, e.box())) { this.hitSet.add(e); e.hit('boom'); this.ret = true; }
     }
   }
   finish() {
@@ -910,7 +927,7 @@ class Prop extends TileObj {   // fountain, obelisk, puddle, lectern, cocoon, ri
   }
   update(dt) { this.t += dt; }
   interact() {
-    const fn = { fountain: THINGS.fountain, obelisk: THINGS.obelisk, puddle: THINGS.puddle, lectern: THINGS.lectern, cocoon: THINGS.cocoon, rift: CUTSCENES.rift }[this.kind];
+    const fn = { fountain: THINGS.fountain, obelisk: THINGS.obelisk, puddle: THINGS.puddle, lectern: THINGS.lectern, cocoon: THINGS.cocoon, rift: Game.mapId === 'fortress' ? THINGS.fortressRift : CUTSCENES.rift }[this.kind];
     if (this.kind === 'lectern' && !this.near()) return false;
     Dialogue.start(fn());
     return true;

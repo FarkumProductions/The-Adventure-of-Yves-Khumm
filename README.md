@@ -18,7 +18,7 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapters 1–5 + the Gulep Dimension)
+## What's in this build (Chapters 1–6 + the Gulep Dimension)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -66,6 +66,12 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - **Polyester Badman** makes his first appearance and reveals the Big Switch-On.
 - Side quests: *Farkum Productions Presents* (six neon letters hidden across every region, using every earlier tool, to relight the giant FARKUM sign), *Two-Dimensional Spice* (peppers from the Dreaming Plains), *Clouded Future* (a crystal ball only lantern light reveals).
 
+### Chapter 6: The Polyester Fortress
+- The dress code really is "SHINY": wear the Polyester Jacket from Chapter 1 and the force field parts.
+- **The Polyester Fortress**: static carpets that zap you (with a visible safe path), laundry conveyors with steam vents, a speed vault on a timed plate, curtains, grapple pits. Item: the **Ancient Boots**. You run faster, static carpets can't hurt you, and the Boots dash bowls enemies over.
+- Miniboss **Mecha-Steve**. Boss **Polyester Badman**: his static shield repels every blow, but hit one of his vanity mirrors and he stops to admire himself. In phase 2 the mirrors crack, lint minions appear and his Static Cling drags you in.
+- Side quests: *One Thread* (Glenda's lifelong dream) and *Steve Quits* (deliver a resignation to Mr. Tarp).
+
 ## Project layout
 ```
 index.html              entry point
@@ -74,7 +80,7 @@ js/core/                util, bitmap font, input, audio engine
 js/config/              audio-config.js (MUSIC SLOTS), tracks.js (chiptunes)
 js/gfx/                 procedural pixel-art sprites and tiles
 js/world/               maps.js, npcs.js (dialogue), quests.js (items/quests/achievements)
-js/game/                entities (+ -gulep, -industrial, -gasstation, -plains, -neon), dialogue, save, ui, game
+js/game/                entities (+ -gulep, -industrial, -gasstation, -plains, -neon, -fortress), dialogue, save, ui, game
 js/main.js              boot + loop + responsive layout
 music/ sfx/             put your own audio files here
 ```
@@ -82,7 +88,7 @@ music/ sfx/             put your own audio files here
 ## Adding real Farkum Productions music
 Edit `js/config/audio-config.js`. Every slot defaults to an original chiptune; set `file` to use a recording, e.g.
 `dirty_deckhand: { file: 'music/dirty_deckhand.mp3', synth: 'deckhand', volume: 1 }`.
-Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `neon`, `underground`, `gulep_overworld`, and others. Zue Hua Karaoke plays the `zue_hua_piao_piao` slot. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
+Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box, karaoke), `polyester_badman` (the Warehouse 3 jukebox, the P.B. Relay and the Badman boss fight), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `neon`, `underground`, `gulep_overworld`, and others. Zue Hua Karaoke plays the `zue_hua_piao_piao` slot. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
@@ -92,4 +98,4 @@ Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_h
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
 ## Roadmap
-Polyester Fortress (Ancient Boots), The Unknown and the remaining dungeons, following the development booklet.
+The Unknown and the remaining dungeons, following the development booklet.

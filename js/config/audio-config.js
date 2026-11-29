@@ -38,6 +38,7 @@ const MUSIC_CONFIG = {
   temple:       { file: null, synth: 'temple',  volume: 1 },    // Gulep Temple dungeon
   neon:         { file: null, synth: 'neon',    volume: 1 },    // Neon District
   underground:  { file: null, synth: 'underground', volume: 1 }, // Neon Underground dungeon
+  fortress:     { file: null, synth: 'fortress', volume: 1 },   // Polyester Fortress (boss fight uses the polyester_badman slot)
   // (The Gas Station region itself plays the "gas_station_incantation" Farkum slot below.)
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 
