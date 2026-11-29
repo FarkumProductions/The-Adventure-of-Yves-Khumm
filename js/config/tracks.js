@@ -74,6 +74,21 @@ const TRACKS = {
       { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
     ]
   },
+  core: { // The Dimension's Core — every theme, folded
+    bpm: 90, channels: [
+      { wave: 'pulse12', vol: 0.09, notes: 'E5 - G5 - A5 - - - | G5 - E5 - D5 - - - | E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - - - ' },
+      { wave: 'triangle', vol: 0.22, notes: 'A2 - - - E3 - - - | F2 - - - C3 - - - | C3 - - - G2 - - - | E2 - - - B2 - - - ' },
+      { wave: 'sine', vol: 0.06, notes: 'A5 . E5 . C5 . E5 . | F5 . C5 . A4 . C5 . ' },
+      { wave: 'drums', vol: 0.3, notes: 'k . . h . . s . | k . h . . k s h' },
+    ]
+  },
+  final: { // Final boss — everything at once
+    bpm: 168, channels: [
+      { wave: 'pulse25', vol: 0.10, notes: 'A4 C5 E5 A5 G5 E5 C5 E5 | F4 A4 C5 F5 E5 C5 A4 C5 | D5 F5 A5 D6 C6 A5 F5 A5 | E5 G#5 B5 E6 D6 B5 G#5 B5 | A5 - E5 - C6 - B5 - | A5 - G5 - F5 - E5 - | D5 - F5 - A5 - G#5 - | A5 - - - E5 - A4 - ' },
+      { wave: 'triangle', vol: 0.25, notes: 'A2 A2 A3 A2 A2 A2 A3 A2 | F2 F2 F3 F2 F2 F2 F3 F2 | D2 D2 D3 D2 D2 D2 D3 D2 | E2 E2 E3 E2 E2 E2 E3 E2 ' },
+      { wave: 'drums', vol: 0.55, notes: 'k h s h k k s h | k h s h k s s s' },
+    ]
+  },
   fortress: { // Polyester Fortress — swanky, sinister lounge
     bpm: 100, channels: [
       { wave: 'pulse25', vol: 0.08, notes: 'C5 . Eb5 . G5 - F5 . | Eb5 . D5 . C5 - - . | Bb4 . D5 . F5 - Eb5 . | D5 - - - . . . . | C5 . Eb5 . G5 - Bb5 . | Ab5 . G5 . F5 - Eb5 . | D5 . F5 . Ab5 - G5 . | C5 - - - . . . . ' },

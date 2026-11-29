@@ -885,6 +885,8 @@ MAPS.neon = buildNeon;
 MAPS.karaoke = buildKaraoke;
 MAPS.underground = buildUnderground;
 MAPS.fortress = buildFortress;
+MAPS.unknown = buildUnknown;
+MAPS.core = buildCore;
 GULEP_MAPS.plains = true;
 GULEP_MAPS.temple = true;
 MAPS.gasstore = buildGasStore;
@@ -1357,6 +1359,115 @@ function buildFortress() {
     onRoomEnter(key) {
       if (key === '0,1' && !S.flags.for_mini) { Game.lockRoom('miniboss'); UI.banner('MECHA-STEVE', 'He got a promotion. And a robot.'); }
       if (key === '1,0' && !S.flags.for_boss) { Game.lockRoom('boss'); UI.banner('POLYESTER BADMAN', 'Seven feet of synthetic menace'); }
+    },
+  };
+}
+
+
+// ===========================================================================
+// CHAPTER 7 — THE UNKNOWN (islands of both worlds over the void)
+// ===========================================================================
+function buildUnknown() {
+  const B = MapBuild, W = 40, H = 32;
+  const g = B.grid(W, H, '3');
+  B.rect(g, 15, 25, 10, 6, '.');                     // south island (arrival)
+  B.rect(g, 19, 21, 2, 4, '=');                      // bridge of light
+  B.rect(g, 11, 13, 18, 8, '.');                     // middle island
+  B.rect(g, 31, 14, 5, 4, '.');                      // east islet
+  B.rect(g, 14, 3, 12, 7, '.');                      // north island (the Core)
+  const R = U.rng(7777);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && R() < 0.1) g[y][x] = ',';
+  B.rect(g, 12, 18, 6, 2, 'a');                      // static patch (Ancient Boots)
+  const buildings = [{ x: 16, y: 3, w: 8, h: 5, door: 4, roof: '#1a0a2a', wall: '#3a2a5a', windows: [1, 6], sign: 'THE CORE', signColor: '#40e0d0', night: true }];
+  buildings.forEach(b => { B.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
+  return {
+    id: 'unknown', name: 'The Unknown', subtitle: 'Where every seam meets', region: 'unknown', type: 'overworld', theme: 'unknown', music: 'gulep', outside: '3', world: 'ordinary', dark: 0.25,
+    rows: B.rows(g), buildings,
+    warps: [{ x: 20, y: 7, to: 'core', tx: 30, ty: 31, dir: 'up' }],
+    objects: [
+      { type: 'rift', x: 20, y: 30 },
+      { type: 'post', x: 18, y: 8 }, { type: 'post', x: 22, y: 17 },
+      { type: 'post', x: 33, y: 15 }, { type: 'post', x: 27, y: 17 },
+      { type: 'chest', id: 'unk_hp', x: 34, y: 16, item: 'heartpiece' },
+      { type: 'sign', x: 17, y: 26, text: 'A sign made of light: "YOU ARE HERE." Then, smaller: "AND ALSO THERE."' },
+      { type: 'sign', x: 24, y: 19, text: 'Something has scratched into the ground: "THE CORE IS NORTH. THE VOID IS EVERYWHERE ELSE. HOOKS RECOMMENDED."' },
+    ],
+    enemies: [{ t: 'wisp', x: 13, y: 15 }, { t: 'wisp', x: 26, y: 14 }, { t: 'echoslime', x: 18, y: 16 }, { t: 'phantom', x: 21, y: 5 }],
+    onLoad() {
+      S.discovered.region_unknown = true;
+      if (Quests.active('m16')) { Quests.obj('m16', 'go'); Quests.complete('m16'); }
+      if (Quests.done('m16') && !Quests.has('m17')) Quests.start('m17');
+    },
+    landmarks: [{ id: 'core', x: 20, y: 5, label: 'The Dimension\'s Core', icon: 'dungeon' }, { id: 'seam', x: 20, y: 30, label: 'The Seam', icon: 'gate' }],
+  };
+}
+
+// ===========================================================================
+// FINAL DUNGEON — THE DIMENSION'S CORE (every room a memory, every tool a key)
+//   (0,0) Memory: Plains (grapple)   (1,0) THE CREASE (final boss)   (2,0) Memory: Khummtown (boomerang)
+//   (0,1) Shadow Yves                (1,1) The Nexus                 (2,1) Memory: Neon (trains/boots/flame)
+//   (0,2) Memory: Factory (hammer)   (1,2) Threshold                 (2,2) Memory: Station (lantern)
+// ===========================================================================
+function buildCore() {
+  const B = MapBuild, W = 60, H = 33;
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); hOpen(0, 2); hOpen(1, 2); hOpen(0, 1); hOpen(1, 1);
+  B.rect(g, 56, 10, 2, 2, '_');
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  g[24][24] = 'i'; g[24][35] = 'i'; g[30][24] = 'i'; g[30][35] = 'i';
+  B.rect(g, 5, 24, 12, 7, '6');                      // factory memory: conveyors push away from the key
+  B.rect(g, 50, 23, 1, 9, '9');                      // station memory: a veil
+  B.rect(g, 41, 13, 18, 2, 'I'); B.rect(g, 41, 17, 18, 3, 'a'); B.rect(g, 54, 15, 1, 2, 'U'); B.rect(g, 54, 12, 1, 1, '#'); B.rect(g, 54, 17, 1, 4, '#');   // neon memory
+  B.rect(g, 1, 3, 18, 3, '3');                       // plains memory pit
+  [[49, 3], [50, 3], [51, 3], [49, 4], [51, 4], [49, 5], [50, 5], [51, 5]].forEach(([x, y]) => g[y][x] = '3');   // khummtown memory: crystal island
+  g[1][56] = '#'; g[3][56] = '#';
+  const F = () => S.flags;
+  return {
+    id: 'core', name: 'The Dimension\'s Core', subtitle: 'Every road you walked, folded into one', region: 'unknown', type: 'dungeon', theme: 'core', music: 'core', bossMusic: 'final', rooms: true, dark: 0.35, outside: '0',
+    rows: B.rows(g),
+    warps: [{ x: 29, y: 32, w: 2, to: 'unknown', tx: 20.5, ty: 9.2, dir: 'down' }],
+    objects: [
+      { type: 'sign', x: 27, y: 25, text: 'Words float in the air: "EVERY ROOM HERE IS A MEMORY. EVERY MEMORY NEEDS ITS TOOL."' },
+      ...[23, 24, 25, 26, 27, 28, 29, 30, 31].map(y => ({ type: 'peg', x: 4, y })),
+      { type: 'chest', id: 'core_key1', x: 2, y: 27, item: 'key' },
+      { type: 'chest', id: 'core_key2', x: 56, y: 27, item: 'key' },
+      { type: 'lockdoor', id: 'core_lock1', x: 20, y: 15, w: 1, h: 3 },
+      { type: 'lockdoor', id: 'core_lock2', x: 39, y: 15, w: 1, h: 3 },
+      { type: 'bossdoor', id: 'core_boss', x: 29, y: 11, w: 2, h: 1 },
+      { type: 'sign', x: 32, y: 13, text: 'THE CREASE ▲ — Where the Big Switch-On hums. You can feel both worlds pulling at your jacket.' },
+      { type: 'gate', id: 'cShutW', x: 19, y: 15, w: 1, h: 3, open: () => !Game.roomLock },
+      { type: 'chest', id: 'core_crest', x: 9, y: 13, item: 'crest', big: true, appear: () => F().core_mini },
+      { type: 'post', x: 9, y: 1 }, { type: 'post', x: 11, y: 9 },
+      { type: 'chest', id: 'core_hp1', x: 3, y: 2, item: 'heartpiece' },
+      { type: 'trainlane', x: 41, y: 13, h: 2, period: 4, phase: 0.5 },
+      { type: 'chest', id: 'core_hp2', x: 57, y: 15, item: 'heartpiece' },
+      { type: 'crystal', id: 'core_crystal', x: 50, y: 4 },
+      { type: 'gate', id: 'coreAlcove', x: 56, y: 2, w: 1, h: 1, open: () => F().core_crystal },
+      { type: 'chest', id: 'core_f', x: 57, y: 2, item: 'farkles', n: 150 },
+      { type: 'gate', id: 'cShutB', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+      { type: 'conduit', x: 23, y: 3 }, { type: 'conduit', x: 36, y: 3 }, { type: 'conduit', x: 30, y: 8 },
+    ],
+    enemies: [
+      { t: 'wisp', x: 26, y: 27 }, { t: 'echoslime', x: 33, y: 29 },
+      { t: 'gearbot', x: 12, y: 27 },
+      { t: 'phantom', x: 45, y: 25 }, { t: 'phantom', x: 54, y: 29 },
+      { t: 'lint', x: 26, y: 17 }, { t: 'lint', x: 33, y: 17 },
+      { t: 'shadowyves', x: 9.5, y: 17, cond: () => !F().core_mini },
+      { t: 'bat', x: 6, y: 8 }, { t: 'bat', x: 14, y: 7 },
+      { t: 'gearbot', x: 46, y: 16 }, { t: 'turret', x: 57, y: 19 },
+      { t: 'wisp', x: 44, y: 7 }, { t: 'wisp', x: 54, y: 8 },
+      { t: 'thefold', x: 29.5, y: 5.5, cond: () => !F().core_boss },
+    ],
+    landmarks: [{ id: 'core_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onRoomEnter(key) {
+      if (key === '1,2') Quests.obj('m17', 'core');
+      if (key === '0,1' && !S.flags.core_mini) { Game.lockRoom('miniboss'); UI.banner('SHADOW YVES', 'Everything you are, inside out'); }
+      if (key === '1,0' && !S.flags.core_boss) { Game.lockRoom('boss'); UI.banner('THE BIG SWITCH-ON', 'Polyester Badman\'s final machine'); }
     },
   };
 }

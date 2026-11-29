@@ -18,7 +18,7 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapters 1–6 + the Gulep Dimension)
+## What's in this build: the complete adventure (7 chapters, 8 dungeons, multiple endings)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -72,6 +72,17 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - Miniboss **Mecha-Steve**. Boss **Polyester Badman**: his static shield repels every blow, but hit one of his vanity mirrors and he stops to admire himself. In phase 2 the mirrors crack, lint minions appear and his Static Cling drags you in.
 - Side quests: *One Thread* (Glenda's lifelong dream) and *Steve Quits* (deliver a resignation to Mr. Tarp).
 
+### Chapter 7: The Unknown (finale)
+- **The Unknown**: islands of every region you've visited, stitched together over the void. Cross them with the grapple and the Ancient Boots.
+- **The Dimension's Core**: the final dungeon. Each room is a "memory" that tests a tool: Hammer and Boots, Lantern, Grapple, Boomerang, Flame and Boots.
+- Miniboss **Shadow Yves**. Final boss **Polyester Badman & the Big Switch-On**, in three phases: burn the polyester conduits, grapple Badman out of his cockpit, then find the Fold itself by lantern light while static spreads across the floor.
+- **Endings**: you choose what happens to the seams between the worlds. Different choices lead to different endings, and there may be more than the obvious ones. After the credits your save continues, so you can mop up secrets.
+
+### Totals
+- 7 chapters, 8 dungeons (Murmur Cave, Abandoned Factory, Sunken Gas Station, Gulep Temple, Neon Underground, Polyester Fortress, Dimension's Core, plus the Khummtown/Gulep overworld puzzles).
+- Items: Farkum Blade (upgradable), Gulep Boomerang (upgradable), Dimension Shifter, Industrial Hammer, Gulep Lantern, Grappling Device, Flame Projector, Ancient Boots.
+- 17 main quests, 24 side quests, 60 NPCs, nearly 40 achievements (some hidden), and over 20 heart pieces and heart containers.
+
 ## Project layout
 ```
 index.html              entry point
@@ -80,7 +91,7 @@ js/core/                util, bitmap font, input, audio engine
 js/config/              audio-config.js (MUSIC SLOTS), tracks.js (chiptunes)
 js/gfx/                 procedural pixel-art sprites and tiles
 js/world/               maps.js, npcs.js (dialogue), quests.js (items/quests/achievements)
-js/game/                entities (+ -gulep, -industrial, -gasstation, -plains, -neon, -fortress), dialogue, save, ui, game
+js/game/                entities (+ -gulep, -industrial, -gasstation, -plains, -neon, -fortress, -final), dialogue, save, ui, game
 js/main.js              boot + loop + responsive layout
 music/ sfx/             put your own audio files here
 ```
@@ -88,7 +99,7 @@ music/ sfx/             put your own audio files here
 ## Adding real Farkum Productions music
 Edit `js/config/audio-config.js`. Every slot defaults to an original chiptune; set `file` to use a recording, e.g.
 `dirty_deckhand: { file: 'music/dirty_deckhand.mp3', synth: 'deckhand', volume: 1 }`.
-Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box, karaoke), `polyester_badman` (the Warehouse 3 jukebox, the P.B. Relay and the Badman boss fight), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `neon`, `underground`, `gulep_overworld`, and others. Zue Hua Karaoke plays the `zue_hua_piao_piao` slot. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
+Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box, karaoke), `polyester_badman` (the Warehouse 3 jukebox, the P.B. Relay and the Badman boss fight), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `neon`, `underground`, `fortress`, `core`, `final`, `gulep_overworld`, and others. Zue Hua Karaoke plays the `zue_hua_piao_piao` slot. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
@@ -97,5 +108,5 @@ Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_h
 - New quest: add to `QUESTS` in `js/world/quests.js`, then call `Quests.start/obj/complete` from dialogue.
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
-## Roadmap
-The Unknown and the remaining dungeons, following the development booklet.
+## Ideas for future updates
+The booklet's optional "Forgotten Archives" dungeon, more Gulep-side counterparts for later regions, optional superbosses, and more cosmetics.

@@ -927,7 +927,7 @@ class Prop extends TileObj {   // fountain, obelisk, puddle, lectern, cocoon, ri
   }
   update(dt) { this.t += dt; }
   interact() {
-    const fn = { fountain: THINGS.fountain, obelisk: THINGS.obelisk, puddle: THINGS.puddle, lectern: THINGS.lectern, cocoon: THINGS.cocoon, rift: Game.mapId === 'fortress' ? THINGS.fortressRift : CUTSCENES.rift }[this.kind];
+    const fn = { fountain: THINGS.fountain, obelisk: THINGS.obelisk, puddle: THINGS.puddle, lectern: THINGS.lectern, cocoon: THINGS.cocoon, rift: Game.mapId === 'fortress' ? THINGS.fortressRift : Game.mapId === 'unknown' ? THINGS.unknownRift : CUTSCENES.rift }[this.kind];
     if (this.kind === 'lectern' && !this.near()) return false;
     Dialogue.start(fn());
     return true;

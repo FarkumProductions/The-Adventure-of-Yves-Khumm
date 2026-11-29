@@ -87,6 +87,8 @@ const Tiles = (() => {
     if (map.theme === 'neon' && neonTile(map, ch, tx, ty, px, py)) return;
     if (map.theme === 'subway' && subwayTile(map, ch, tx, ty, px, py)) return;
     if (map.theme === 'fortress' && fortressTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'unknown' && unknownTile(map, ch, tx, ty, px, py)) return;
+    if (map.theme === 'core' && coreTile(map, ch, tx, ty, px, py)) return;
     if (ch === 'a') { R(px, py, 16, 16, '#5a2a7a'); R(px + 1, py + 1, 14, 14, '#7a3a9a'); for (let i = 2; i < 16; i += 5) R(px + i, py + 2, 1, 12, '#8a4aaa'); return; }
     if (ch === 'U') { base(map, px, py, tx, ty); curtain(px, py, tx); return; }
     if (ch === '3') { pit(map, tx, ty, px, py); return; }
@@ -432,6 +434,43 @@ const Tiles = (() => {
         if (get(up).s && up !== '3') R(px, py, 16, 2, '#6a5a7a');
         if (ch === '!') for (let s2 = 0; s2 < 4; s2++) { R(px + 1, py + s2 * 4, 14, 3, U.shade('#e0d0f0', 1 - s2 * 0.12)); R(px + 1, py + s2 * 4 + 3, 14, 1, '#2a1a3a'); }
         if (ch === 'i') { R(px + 4, py, 8, 15, '#e0b040'); R(px + 4, py, 2, 15, '#fff0a0'); R(px + 10, py, 2, 15, '#a07820'); R(px + 3, py + 12, 10, 4, '#6a3a8a'); }
+        return true;
+    }
+    return false;
+  }
+  // ---------------- the Unknown (a patchwork of both worlds) ----------------
+  function unknownTile(map, ch, tx, ty, px, py) {
+    const cell = (Math.floor(tx / 5) + Math.floor(ty / 4)) % 5;
+    const patch = () => [meadow, sand, pavement, gulepBed, (a, b, c, d) => grass(a, b, c, d)][cell](px, py, tx, ty);
+    switch (ch) {
+      case '.': patch(); return true;
+      case ',': patch(); if (U.hash(tx, ty, 8) > 0.5) { R(px + 7, py + 7, 2, 2, '#40e0d0'); R(px + 8, py + 6, 1, 1, '#ffffff'); } return true;
+      case '3': R(px, py, 16, 16, '#05020c'); for (let i = 0; i < 2; i++) if (U.hash(tx, ty, i + 30) > 0.6) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 5) * 15), 1, 1, i ? '#c070ff' : '#ffffff');
+        if (map.tile(tx, ty - 1) !== '3') { R(px, py, 16, 4, '#5a4a6a'); R(px, py + 4, 16, 2, '#2a1a3a'); } return true;
+      case '=': R(px, py, 16, 16, '#05020c'); for (let x = 0; x < 16; x += 4) { R(px + x, py, 3, 16, '#6a3a9a'); R(px + x, py, 1, 16, '#c070ff'); } return true;
+      case 'B': case 'D': patch(); return true;
+    }
+    return false;
+  }
+  // ---------------- the Dimension's Core ----------------
+  function coreTile(map, ch, tx, ty, px, py) {
+    const down = map.tile(tx, ty + 1), up = map.tile(tx, ty - 1);
+    switch (ch) {
+      case '#': case '+': case 'x': case '9': {
+        const face = !get(down).s || down === '3' || down === '9';
+        if (!face && ch === '#') { R(px, py, 16, 16, '#0e0818'); if ((tx + ty) % 4 === 0) R(px + 7, py + 7, 2, 2, '#2a1a40'); return true; }
+        R(px, py, 16, 16, '#2a1a44'); R(px, py, 16, 2, '#4a3a6a');
+        R(px + 3, py + 4, 10, 1, '#40e0d0'); R(px + 3, py + 4, 1, 6, '#40e0d0'); R(px + 12, py + 7, 1, 5, '#c070ff'); R(px + 6, py + 11, 7, 1, '#c070ff');
+        R(px, py + 14, 16, 2, '#0e0818');
+        if (ch === '+') { R(px + 6, py + 3, 4, 7, '#40e0d0'); R(px + 7, py + 2, 2, 2, '#c0fff0'); }
+        return true;
+      }
+      case '_': case '!': case 'i':
+        R(px, py, 16, 16, '#2a1a40'); R(px, py, 16, 1, '#3a2a5a'); R(px, py, 1, 16, '#3a2a5a');
+        if ((tx * 3 + ty * 5) % 7 === 0) R(px + 6, py + 6, 4, 4, '#3a2a5a');
+        if (get(up).s && up !== '3') R(px, py, 16, 2, '#0e0818');
+        if (ch === '!') for (let s2 = 0; s2 < 4; s2++) { R(px + 1, py + s2 * 4, 14, 3, U.shade('#6a5a9a', 1 - s2 * 0.12)); R(px + 1, py + s2 * 4 + 3, 14, 1, '#0e0818'); }
+        if (ch === 'i') { R(px + 4, py, 8, 15, '#30b0b0'); R(px + 4, py, 2, 15, '#a0fff0'); R(px + 10, py, 2, 15, '#185a68'); R(px + 3, py + 12, 10, 4, '#0e0818'); }
         return true;
     }
     return false;

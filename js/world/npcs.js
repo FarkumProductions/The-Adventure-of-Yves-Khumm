@@ -115,6 +115,24 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
+const CUTSCENES_FINAL = {
+  finale: () => [
+    N('The Big Switch-On shudders, sparks... and powers DOWN.'),
+    say('Polyester Badman', 'No. No no NO. Do you know how much STATIC that took?!'),
+    N('His cape snags on the collapsing machine. With a long, undignified rrrrrip, it tears clean away.'),
+    N('Without it, Polyester Badman is just a very tall man in a slightly damp undershirt.'),
+    say('Polyester Badman', '...I\'m going to need a minute.'),
+    N('Around you, the Dimension\'s Core hums. Every seam between the worlds is here — open, waiting.'),
+    say('Hooded Stranger', 'You found the middle, Yves Khumm. Just as the song said. Zue hua piao piao...'),
+    say('Hooded Stranger', 'Long ago, the first Khumm stood exactly here. She closed the seams halfway, then wrote a song so the next Khumm would find the way.'),
+    say('Hooded Stranger', 'I am what is left of her echo. And the choice that was hers... is now yours.'),
+    { ask: 'What will you do with the seams?', opts: [
+      ['Seal them shut', [Y('Two worlds. Two places. Everyone where they belong.'), { fn: () => Game.ending('seal') }]],
+      ['Leave the door open', [Y('Same town, different rules... I kind of like it that way.'), { fn: () => Game.ending('open') }]],
+      ...(S.flags.uniqueOne ? [['Walk away', [Y('...You know what? This was never my cause.'), N('The Stranger tilts her hood, as if she recognises something.'), { fn: () => Game.ending('unique') }]]] : []),
+    ] },
+  ],
+};
 const CUTSCENES_C6 = {
   badmanDown: () => [
     say('Polyester Badman', 'You... you WRINKLED me. Do you have ANY idea how long it takes to steam this cape?'),
@@ -218,7 +236,7 @@ const CUTSCENES = Object.assign({
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4, CUTSCENES_C5, CUTSCENES_C6);
+}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4, CUTSCENES_C5, CUTSCENES_C6, CUTSCENES_FINAL);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -266,6 +284,7 @@ const THINGS = {
   fortressRift: () => MAPS.unknown
     ? [N('The seam Badman left behind hums with both worlds at once. You step through...'), { fn: () => { Quests.obj('m16', 'go'); Game.warp('unknown', 20 * TILE, 30 * TILE, 'up'); } }]
     : [N('The seam hums with both worlds at once. You can feel The Unknown on the other side — but it isn\'t ready for you yet.'), N('(Chapter 7: The Unknown is under construction at Farkum Productions.)')],
+  unknownRift: () => [N('The seam back to the Polyester Fortress flutters like a loose thread.'), { ask: 'Go back through?', opts: [['Go back', [{ fn: () => Game.warp('fortress', 34 * TILE, 8 * TILE, 'down') }]], ['Stay', []]] }],
   lyrics: () => [N('A glittery poster of lyrics: "ZUE HUA PIAO PIAO" — the house anthem.'),
     N('"Petals drift on the evening tide, / Lanterns glow on the riverside,"'),
     N('"Zue hua piao piao, the snow comes down, / Softly, softly over the town."')],
@@ -1005,6 +1024,27 @@ const NPCS = [
       if (Quests.active('m14') && !Quests.objDone('m14', 'volt')) return ['Yves! Over here! I\'ve been undercover. In this hat. You didn\'t recognise me, did you? (You did.)', 'The Underground is sealed. But the karaoke DJ\'s brother has the maintenance key. Sing for it! I would, but my voice causes small animals to faint.'];
       return cycle('david_neon', [['This city is incredible. I\'ve written 40 pages. 39 of them are about the noodles.'], ['If we beat Badman, I\'m calling my book "Pressed: A Polyester Conspiracy." Too much? It\'s too much.'], ['Girtha sent a message: "Tell Yves the Shifter is holding up. Tell David to stop eating my snacks." I don\'t know what she means.']]);
     } },
+  // =========================================================================
+  // CHAPTER 7 — THE UNKNOWN
+  // =========================================================================
+  { id: 'stranger_unknown', name: 'Hooded Stranger', look: 'stranger', map: 'unknown', x: 14.5, y: 15.2, dir: 'right',
+    talk: () => cycle('stranger_unknown', [
+      [Quests.done('s_melody') ? 'You hummed my song back to me once. Now you\'ve followed it all the way here.' : 'Zue hua piao piao... you know the tune, even if you don\'t know you know it.', 'The Core lies north. Every road you walked is folded inside it — every tool you found will matter.'],
+      ['Badman thinks the worlds should be pressed flat. I think they should be whatever the one who stands between them decides.'],
+      ['Long ago someone else stood where you are going. She left a crest behind, for a Khumm with enough nerve to claim it.'],
+    ]) },
+  { id: 'david_unknown', name: 'David', look: 'david', map: 'unknown', x: 24.5, y: 15.2, dir: 'left',
+    talk: () => cycle('david_unknown', [
+      ['Yves! I followed you through the seam! For journalism! I immediately regret it! The floor is made of OTHER FLOORS.'],
+      ['Chapter twelve of my book is called "Yves Khumm Versus the Universe." No pressure.'],
+      ['If you fall into the void, I\'ll... write a very moving paragraph about it. Please don\'t fall into the void.'],
+    ]) },
+  { id: 'echo_girtha_unknown', name: 'Echo Girtha', look: 'girtha_echo', map: 'unknown', x: 20.5, y: 19.4, dir: 'up',
+    talk: () => cycle('echo_girtha_unknown', [
+      ['Here, I can almost hear her. The other me. She\'s yelling at a toaster.'],
+      ['The Core\'s machine runs on polyester conduits — burn them. Its master hides in a cockpit — hook him out. And at the very end, look with the lantern. Trust me. I\'m half of a genius.'],
+      ['Static on the floor? Those old boots of yours were made for exactly this.'],
+    ]) },
 ];
 function rescueSteps(key, name) {
   return [

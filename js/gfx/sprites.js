@@ -451,6 +451,10 @@ const Sprites = (() => {
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.rect(8 + Math.round(Math.cos(a) * 7) - 1, 8 + Math.round(Math.sin(a) * 7) - 1, 2, 2, '#c8a040'); }
           b.set(6, 5, '#f0d880'); b.rect(7, 7, 2, 2, null); b.clear(7, 7); b.clear(8, 7); b.clear(7, 8); b.clear(8, 8);
           break;
+        case 'crest':
+          b.circle(8, 8, 6, '#e0b040'); b.circle(8, 8, 4, '#2a1a44'); for (let i = 0; i < 10; i++) { const a = i * 0.6; b.set(8 + Math.round(Math.cos(a) * (i / 3)), 8 + Math.round(Math.sin(a) * (i / 3)), i % 2 ? '#40e0d0' : '#c070ff'); }
+          b.line(8, 2, 8, 14, '#e0b040');
+          break;
         case 'thread':
           for (let i = 0; i < 12; i++) b.set(3 + i, 8 + Math.round(Math.sin(i * 0.9) * 3), i % 2 ? '#40e0d0' : '#c070ff');
           b.circle(4, 8, 2, '#8a3ab0'); b.set(4, 7, '#ffffff');
@@ -493,6 +497,10 @@ const Sprites = (() => {
           b.rect(3, 4, 10, 11, '#c8e8f0'); b.rect(4, 5, 8, 9, name === 'seam' ? '#2a1040' : '#e8f8ff');
           if (name === 'seam') { b.line(8, 5, 7, 8, '#c070ff'); b.line(7, 8, 9, 11, '#40e0d0'); b.line(9, 11, 8, 13, '#c070ff'); b.set(6, 6, '#ffffff'); }
           else b.rect(5, 5, 1, 6, '#ffffff');
+          break;
+        case 'crest':
+          b.circle(8, 8, 6, '#e0b040'); b.circle(8, 8, 4, '#2a1a44'); for (let i = 0; i < 10; i++) { const a = i * 0.6; b.set(8 + Math.round(Math.cos(a) * (i / 3)), 8 + Math.round(Math.sin(a) * (i / 3)), i % 2 ? '#40e0d0' : '#c070ff'); }
+          b.line(8, 2, 8, 14, '#e0b040');
           break;
         case 'thread':
           for (let i = 0; i < 12; i++) b.set(3 + i, 8 + Math.round(Math.sin(i * 0.9) * 3), i % 2 ? '#40e0d0' : '#c070ff');

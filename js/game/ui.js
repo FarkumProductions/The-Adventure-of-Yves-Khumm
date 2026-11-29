@@ -399,7 +399,9 @@ const UI = {
       ['AND THE PEOPLE OF KHUMMTOWN', '#9ad8ff'], ['Mayor Garnet · Wendel · Old Mabel · Pip', '#e0d8f0'], ['Dr. Quill · Tibbs · Glenda · Postman Duggan', '#e0d8f0'],
       ['Oskar · Rosalind · Guard Brunt · Farmer Lou', '#e0d8f0'], ['Tess · Clem · The Hooded Stranger', '#e0d8f0'], ['and The Dirty Deckhand', '#e0d8f0'], ['', ''],
       ['ALL ART, MUSIC & CODE', '#9ad8ff'], ['Generated in HTML5 Canvas + Web Audio', '#ffffff'], ['Original compositions · Pixel art by code', '#e0d8f0'], ['', ''],
-      ['SPECIAL THANKS', '#9ad8ff'], ['The Gulep', '#c070ff'], ['(whatever it is)', '#8a80b0'], ['', ''], ['Thank you for playing!', '#ffd84a'],
+      ['AND INTRODUCING', '#9ad8ff'], ['Polyester Badman', '#c070ff'], ['(as himself)', '#8a80b0'], ['', ''],
+      ['SPECIAL THANKS', '#9ad8ff'], ['The Gulep', '#c070ff'], ['(whatever it is)', '#8a80b0'], ['', ''],
+      ...(UI.creditsEnding ? [['ENDING REACHED', '#9ad8ff'], [UI.creditsEnding, '#ffd84a'], ['', '']] : []), ['Thank you for playing!', '#ffd84a'],
     ];
     const scroll = Math.max(0, this.creditsT * 14 - 20);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 10, VW, VH - 34); ctx.clip();

@@ -42,6 +42,7 @@ const ITEMS = {
   crystalball: { name: 'Crystal Ball', icon: 'crystalball', type: 'quest', desc: 'Madame Glow\'s crystal ball. Something is swirling inside. It might be the future. It might be soup.' },
   thread:    { name: 'Polyester Thread', icon: 'thread', type: 'quest', desc: 'A single shimmering thread from the Polyester Fortress. Glenda would lose her mind.' },
   resignation: { name: 'Resignation Letter', icon: 'letter', type: 'quest', desc: 'Shiny Steve\'s resignation, addressed to Mr. Tarp. It is three pages long and mostly complaints about static.' },
+  crest:     { name: 'Khumm Crest', icon: 'crest', type: 'key', desc: 'A crest bearing a spiral split in two halves. It belonged to the first Khumm. It opens the Crease.' },
   jar:       { name: 'Seam Jar', icon: 'jar', type: 'quest', desc: 'An empty jar with a very complicated lid. Girtha says it can hold "a bit of a hole."' },
   seam:      { name: 'Bottled Seam', icon: 'seam', type: 'quest', desc: 'A jar humming with a captured piece of the tear between worlds. Do not shake.' },
   book:      { name: 'Black Book', icon: 'book', type: 'quest', desc: 'It belongs to whoever owns it.' },
@@ -144,7 +145,14 @@ const QUESTS = {
   m16: { type: 'main', name: 'Into the Unknown', giver: 'Girtha Khumm',
     desc: 'Badman fled through a seam into The Unknown, where both worlds meet. The Big Switch-On is already running inside the Dimension\'s Core.',
     objectives: [{ id: 'go', text: 'Step through the seam Badman left in his penthouse' }],
-    rewardText: '???', reward: () => {} },
+    rewardText: '—', reward: () => {} },
+  m17: { type: 'main', name: 'The Big Switch-Off', giver: 'The Hooded Stranger',
+    desc: 'Every seam between the worlds meets in the Dimension\'s Core. So does the Big Switch-On, and so does Polyester Badman.',
+    objectives: [
+      { id: 'core', text: 'Enter the Dimension\'s Core' },
+      { id: 'crest', text: 'Claim the Khumm Crest' },
+      { id: 'fold', text: 'Stop the Big Switch-On' }],
+    rewardText: 'The end of the story', reward: () => {} },
   // ---------------- SIDE ----------------
   s_ball: { type: 'side', name: 'Pip\'s Lost Ball', giver: 'Pip',
     desc: 'Pip kicked his ball into the Whispering Woods and is too scared of "the purple jellies" to fetch it.',
@@ -279,6 +287,10 @@ const ACHIEVEMENTS = {
   boots:      { name: 'Fleet Feet', desc: 'Obtain the Ancient Boots.' },
   mecha:      { name: 'Steve Down', desc: 'Defeat Mecha-Steve.' },
   badman:     { name: 'Unwrinkled', desc: 'Defeat Polyester Badman in his penthouse.' },
+  finale:     { name: 'The Big Switch-Off', desc: 'Defeat Polyester Badman and the Big Switch-On.' },
+  end_seal:   { name: 'The Ordinary World', desc: 'Seal the seams between the worlds.', hidden: true },
+  end_open:   { name: 'Two Worlds, One Town', desc: 'Leave the door between the worlds open.', hidden: true },
+  end_unique: { name: 'Ownness', desc: 'Walk away from it all.', secret: true },
   unique:     { name: 'The Unique One', desc: 'All things are nothing to me.', secret: true }, // never listed until earned
 };
 

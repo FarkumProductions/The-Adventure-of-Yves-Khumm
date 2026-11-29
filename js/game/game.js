@@ -230,6 +230,13 @@ const Game = {
       UI.banner('VICTORY!', 'Grindgut gutters out');
       this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
       this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
+    } else if (kind === 'core_mini') {
+      S.flags.core_mini = true;
+      UI.banner('VICTORY!', 'Your shadow fades... and smiles');
+    } else if (kind === 'final') {
+      S.flags.core_boss = true; this.achieve('finale');
+      this.roomLock = false;
+      this.delay(1.5, () => this.whenFree(() => Dialogue.start(CUTSCENES.finale())));
     } else if (kind === 'fortress_mini') {
       S.flags.for_mini = true; this.achieve('mecha');
       UI.banner('VICTORY!', 'Mecha-Steve has been decommissioned');
@@ -287,6 +294,23 @@ const Game = {
       AudioSys.jingle('victory');
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
     });
+  },
+  ending(type) {
+    S.flags.ending = type; S.flags.gameComplete = true;
+    this.achieve({ seal: 'end_seal', open: 'end_open', unique: 'end_unique' }[type]);
+    Quests.obj('m17', 'fold'); Quests.complete('m17');
+    const cards = {
+      seal: ['THE ORDINARY WORLD', ['The seams close with a sound like a zipper', 'on a very, very long coat.', '', 'The goo dries up. The fountain runs clear.', 'Khummtown is ordinary again. Mostly.', '', 'Sometimes, late at night, Yves hears a music box', 'he never wound. Zue hua piao piao...']],
+      open: ['TWO WORLDS, ONE TOWN', ['The seams stay open — gently, carefully, on purpose.', '', 'Girtha and Echo Girtha start a podcast. The Melted', 'Mayor wins a second term. David writes four books.', '', 'Khummtown becomes the only town with two of', 'everything. Including problems. Especially problems.']],
+      unique: ['THE UNIQUE ONE', ['Yves turns his back on both worlds and walks home.', '', '"I have set my affair on nothing," he says,', 'to no one in particular.', '', 'The worlds sort themselves out. They always do.', 'Yves makes a sandwich. It is HIS sandwich.']],
+    }[type];
+    AudioSys.playMusic('title');
+    UI.card(cards[0], cards[1], () => UI.card('THE END', ['Thank you for playing', 'THE ADVENTURES OF YVES KHUMM', '', 'A Farkum Productions game.', '', 'Your save continues after the credits —', 'the world is still out there to explore.'], () => {
+      S.map = 'house_yves'; S.x = 9.5 * TILE; S.y = 6 * TILE; S.world = 'ordinary'; S.hp = S.maxHp;
+      Save.write(S.slot, S);
+      UI.creditsEnding = cards[0];
+      this.toTitle(); UI.screen = 'credits'; UI.creditsT = 0;
+    }));
   },
   chapter6End() {
     if (S.flags.chapter6) return;
@@ -523,6 +547,7 @@ const Game = {
       case 'cap': S.inv.cap = (S.inv.cap || 0) + n; break;
       case 'page': S.inv.page = (S.inv.page || 0) + n; break;
       case 'pepper': S.inv.pepper = (S.inv.pepper || 0) + n; break;
+      case 'crest': S.keys[this.mapId + '_boss'] = 1; Quests.obj('m17', 'crest'); break;
       case 'thread': case 'resignation': S.qitems[item] = true; if (item === 'thread') Quests.obj('s_thread', 'find'); break;
       case 'mkey': S.qitems.mkey = true; S.flags.subwayOpen = true; break;
       case 'crystalball': S.qitems.crystalball = true; Quests.obj('s_fortune', 'find'); break;
@@ -541,7 +566,7 @@ const Game = {
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['boots', 'thread', 'sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb', 'flame', 'mkey', 'crystalball'];
+    const unique = ['crest', 'boots', 'thread', 'sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb', 'flame', 'mkey', 'crystalball'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
