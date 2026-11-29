@@ -14,7 +14,7 @@ const ITEMS = {
   grapple:   { name: 'Grappling Device', icon: 'grapple', type: 'equip', future: true, desc: 'Crosses gaps.' },
   flame:     { name: 'Flame Projector', icon: 'flame', type: 'equip', future: true, desc: 'Burns obstacles.' },
   boots:     { name: 'Ancient Boots', icon: 'boots', type: 'equip', future: true, desc: 'Swift feet, sure footing.' },
-  shifter:   { name: 'Dimension Shifter', icon: 'shifter', type: 'equip', future: true, desc: 'Shifts between worlds.' },
+  shifter:   { name: 'Dimension Shifter', icon: 'shifter', type: 'equip', usable: true, desc: 'Girtha\'s masterpiece. Stand on a Shift Pad and press {ITEM} to cross into the Gulep Dimension. Press {ITEM} anywhere over there to come back — unless something solid is in the way on our side.' },
   // ---- consumables ----
   tonic:     { name: 'Gulep Tonic', icon: 'tonic', type: 'consumable', usable: true, heal: 4, desc: 'Fizzy, purple, faintly humming. Restores 2 hearts. Equip it and press {ITEM} to drink.' },
   stew:      { name: 'Hearty Stew', icon: 'stew', type: 'consumable', usable: true, heal: 99, desc: 'Wendel\'s stew. Restores all hearts. Contains "meat."' },
@@ -29,6 +29,8 @@ const ITEMS = {
   letter:    { name: 'Sealed Letter', icon: 'letter', type: 'quest', desc: 'For Old Mabel. It smells of lavender and secrets.' },
   shanty:    { name: 'Shanty Page', icon: 'shanty', type: 'quest', desc: 'The lost final verse of the Dirty Deckhand\'s shanty. It is extremely rude.' },
   jacket:    { name: 'Polyester Jacket', icon: 'jacket', type: 'cosmetic', desc: 'Synthetic. Shiny. Inspired by the legend of Polyester Badman. Toggle it in the Items menu.' },
+  jar:       { name: 'Seam Jar', icon: 'jar', type: 'quest', desc: 'An empty jar with a very complicated lid. Girtha says it can hold "a bit of a hole."' },
+  seam:      { name: 'Bottled Seam', icon: 'seam', type: 'quest', desc: 'A jar humming with a captured piece of the tear between worlds. Do not shake.' },
   book:      { name: 'Black Book', icon: 'book', type: 'quest', desc: 'It belongs to whoever owns it.' },
 };
 const EQUIP_ORDER = ['sword', 'boomerang', 'hammer', 'lantern', 'grapple', 'flame', 'boots', 'shifter'];
@@ -55,7 +57,23 @@ const QUESTS = {
     desc: 'The tear in the cave proves another world is bleeding into ours. The trail leads east, toward the Industrial District.',
     objectives: [
       { id: 'guard', text: 'Ask Guard Brunt about the East Road' },
-      { id: 'east', text: 'Reach the Industrial District (Chapter 2)' }],
+      { id: 'east', text: 'Find a way past the Gulep slick' }],
+    rewardText: 'The road east', reward: () => {} },
+  m5: { type: 'main', name: 'A Hole in a Jar', giver: 'Girtha Khumm',
+    desc: 'Girtha can build a Dimension Shifter, but its core needs a living piece of the tear between worlds. The seam left in Murmur Cave should do.',
+    objectives: [{ id: 'capture', text: 'Capture the seam in Murmur Cave\'s deepest chamber' }, { id: 'return', text: 'Bring the Bottled Seam to Girtha' }],
+    rewardText: 'Dimension Shifter', reward: () => {} },
+  m6: { type: 'main', name: 'Two Khummtowns', giver: 'Girtha Khumm',
+    desc: 'The slick on the East Road is fed from the other side. Cross into the Gulep Dimension and stop whatever is feeding it.',
+    objectives: [
+      { id: 'cross', text: 'Stand on a Shift Pad and use the Shifter' },
+      { id: 'heart', text: 'Find what feeds the East Road slick' },
+      { id: 'destroy', text: 'Destroy the Slick Heart' },
+      { id: 'report', text: 'Tell Guard Brunt the road is clear' }],
+    rewardText: '60 Farkles', reward: () => Game.give('farkles', 60) },
+  m7: { type: 'main', name: 'The Industrial District', giver: 'Guard Brunt',
+    desc: 'The East Road is open at last. Beyond the gate lie factories, warehouses and whatever is humming underneath them.',
+    objectives: [{ id: 'go', text: 'Travel east through the gate (Chapter 2 — coming soon)' }],
     rewardText: '???', reward: () => {} },
   // ---------------- SIDE ----------------
   s_ball: { type: 'side', name: 'Pip\'s Lost Ball', giver: 'Pip',
@@ -82,6 +100,10 @@ const QUESTS = {
     desc: 'The hooded stranger hums a melody they cannot finish. They say it is called "Zue Hua Piao Piao."',
     objectives: [{ id: 'hear', text: 'Find somewhere that plays the full melody' }, { id: 'tell', text: 'Hum it back to the Hooded Stranger' }],
     rewardText: '50 Farkles', reward: () => Game.give('farkles', 50) },
+  s_vanished: { type: 'side', name: 'The Vanished', giver: 'Mayor Garnet',
+    desc: 'Three Khummtown citizens disappeared on Tuesday. Their echoes are wandering the Gulep Dimension, unable to find their way back.',
+    objectives: [{ id: 'find', text: 'Find the missing citizens in Gulep Khummtown', need: 3, count: () => ['benny', 'marta', 'ozzie'].filter(k => S.flags['rescued_' + k]).length }, { id: 'report', text: 'Tell Mayor Garnet' }],
+    rewardText: '80 Farkles + Achievement', reward: () => { Game.give('farkles', 80); Game.achieve('vanished'); } },
   s_badman: { type: 'side', name: 'Polyester Sightings', giver: 'Glenda',
     desc: 'Glenda is Khummtown\'s biggest Polyester Badman fan. She wants to see someone dress the part.',
     objectives: [{ id: 'jacket', text: 'Get a Polyester Jacket (Wendel\'s shop)' }, { id: 'show', text: 'Wear it and show Glenda' }],
@@ -97,6 +119,9 @@ const ACHIEVEMENTS = {
   tv:         { name: 'Rewatchable', desc: 'Watch the Farkum Productions video five times.', hidden: true },
   bushes:     { name: 'Hedge Fund', desc: 'Cut 50 bushes.', hidden: true },
   hearts:     { name: 'Wholehearted', desc: 'Complete a heart from four pieces.' },
+  shifter:    { name: 'Two Places at Once', desc: 'Cross into the Gulep Dimension.' },
+  slick:      { name: 'Heartbreaker', desc: 'Destroy the Slick Heart.' },
+  vanished:   { name: 'Nobody Left Behind', desc: 'Bring home all three vanished citizens.' },
   unique:     { name: 'The Unique One', desc: 'All things are nothing to me.', secret: true }, // never listed until earned
 };
 

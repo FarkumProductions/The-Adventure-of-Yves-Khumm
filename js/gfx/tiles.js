@@ -19,6 +19,9 @@ const Tiles = (() => {
     'z': { n: 'stove', s: 1 }, 'l': { n: 'tubes', s: 1, a: 1 }, 'q': { n: 'chair', s: 1 },
     '#': { n: 'cwall', s: 1, p: 1 }, '_': { n: 'cfloor' }, '%': { n: 'cwater', s: 1, w: 1, a: 1 }, '+': { n: 'torch', s: 1, p: 1, a: 1 },
     'x': { n: 'cracked', s: 1, p: 1 }, '!': { n: 'stairs' }, 'i': { n: 'pillar', s: 1, p: 1 }, '0': { n: 'void', s: 1, p: 1 },
+    // ---- Gulep Dimension terrain ----
+    'G': { n: 'gulepbed' }, 'Z': { n: 'goo', s: 1, w: 1, a: 1 }, 'V': { n: 'crystal', s: 1, p: 1 }, 'R': { n: 'rubble', s: 1, p: 1 },
+    'N': { n: 'bridge' },
   };
   const get = ch => DEF[ch] || DEF['0'];
   const isWalkFloor = ch => !get(ch).s;
@@ -209,8 +212,52 @@ const Tiles = (() => {
         break;
       }
       case '0': R(px, py, 16, 16, '#08060c'); break;
+      case 'G': case 'Z': gulepBed(px, py, tx, ty); break;
+      case 'V':
+        gulepBed(px, py, tx, ty);
+        [[3, 3, 4, 11], [8, 1, 5, 13], [11, 6, 3, 8]].forEach(([x, y, w, h], i) => {
+          R(px + x, py + y + 1, w, h - 1, i === 1 ? '#30b0b0' : '#208a90'); R(px + x, py + y, w - 1, 2, '#a0fff0');
+          R(px + x, py + y + 2, 1, h - 3, '#70f0e0'); R(px + x + w - 1, py + y + 1, 1, h - 1, '#185a68');
+        });
+        R(px + 2, py + 13, 13, 2, '#1a1028');
+        break;
+      case 'R':
+        gulepBed(px, py, tx, ty);
+        [[1, 7, 6, 6], [7, 4, 7, 8], [4, 11, 8, 4]].forEach(([x, y, w, h], i) => { R(px + x, py + y, w, h, '#4a4058'); R(px + x, py + y, w, 2, '#7a6a90'); R(px + x + w - 1, py + y, 1, h, '#2a2238'); });
+        R(px + 9, py + 6, 2, 1, '#c070ff');
+        break;
+      case 'N':
+        R(px, py, 16, 16, '#2f68c0');
+        for (let x = 0; x < 16; x += 4) { R(px + x, py, 3, 16, '#a87a4a'); R(px + x, py, 1, 16, '#c89a64'); R(px + x + 3, py, 1, 16, '#5a3a1e'); }
+        R(px, py, 16, 1, '#5a3a1e'); R(px, py + 15, 16, 1, '#5a3a1e');
+        break;
       default: R(px, py, 16, 16, '#ff00ff');
     }
+  }
+  function gulepBed(px, py, tx, ty) {
+    R(px, py, 16, 16, '#3a2650');
+    for (let i = 0; i < 5; i++) R(px + Math.floor(U.hash(tx, ty, i) * 15), py + Math.floor(U.hash(tx, ty, i + 9) * 15), 2, 1, i % 2 ? '#2a1a3c' : '#5a3a78');
+    if (U.hash(tx, ty, 77) > 0.7) { R(px + 3, py + 8, 6, 1, '#24163a'); R(px + 8, py + 9, 4, 1, '#24163a'); }
+  }
+  // Gulep palette: hue-rotate + darken everything that isn't native Gulep terrain
+  const GULEP_EXEMPT = 'GZVR';
+  const HUE = (() => {
+    const a = 165 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+      0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+      0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072];
+  })();
+  function recolor(ctx, x, y, w, h) {
+    const img = ctx.getImageData(x, y, w, h), d = img.data, m = HUE;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const nr = m[0] * r + m[1] * g + m[2] * b, ng = m[3] * r + m[4] * g + m[5] * b, nb = m[6] * r + m[7] * g + m[8] * b;
+      const l = (nr + ng + nb) / 3;   // pull toward grey a little, then darken into a dusky violet
+      d[i] = U.clamp((nr * 0.7 + l * 0.3) * 0.62 + 12, 0, 255);
+      d[i + 1] = U.clamp((ng * 0.7 + l * 0.3) * 0.5 + 4, 0, 255);
+      d[i + 2] = U.clamp((nb * 0.7 + l * 0.3) * 0.72 + 26, 0, 255);
+    }
+    ctx.putImageData(img, x, y);
   }
   function drawBush(ctx, px, py, tx, ty) {
     const old = X; X = ctx;
@@ -286,6 +333,11 @@ const Tiles = (() => {
       if (get(ch).a) map.anim.push({ tx, ty, ch });
     }
     (map.buildings || []).forEach(b => drawBuilding(x, b));
+    if (map.world === 'gulep') {
+      recolor(x, 0, 0, c.width, c.height);
+      X = x;
+      for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) if (GULEP_EXEMPT.includes(map.tile(tx, ty))) drawTile(map, tx, ty, tx * TILE, ty * TILE);
+    }
     map.baked = c;
     return c;
   }
@@ -293,6 +345,7 @@ const Tiles = (() => {
     if (!map.baked) return;
     X = map.baked.getContext('2d');
     drawTile(map, tx, ty, tx * TILE, ty * TILE);
+    if (map.world === 'gulep' && !GULEP_EXEMPT.includes(map.tile(tx, ty))) recolor(X, tx * TILE, ty * TILE, TILE, TILE);
   }
   function drawBuilding(ctx, b) {
     X = ctx;
@@ -339,7 +392,14 @@ const Tiles = (() => {
     for (const a of map.anim) {
       const px = a.tx * TILE - camX, py = a.ty * TILE - camY;
       if (px < -16 || py < -16 || px > VW || py > PLAY_H) continue;
-      if (a.ch === '~' || a.ch === '%') {
+      if (a.ch === 'Z') {
+        const t2 = t * 3 + a.tx * 0.7 + a.ty * 0.4;
+        ctx.fillStyle = '#6a1a90'; ctx.fillRect(px, py, 16, 16);
+        ctx.fillStyle = '#9a3ad0';
+        for (let i = 0; i < 3; i++) ctx.fillRect(px + ((i * 6 + Math.floor(t2 * 2)) % 14), py + 3 + i * 5, 4, 2);
+        ctx.fillStyle = '#e4b8ff'; if (Math.sin(t2 + a.tx) > 0.85) ctx.fillRect(px + 7, py + 7, 2, 2);
+        ctx.fillStyle = '#3a0a58'; if (map.tile(a.tx, a.ty - 1) !== 'Z') ctx.fillRect(px, py, 16, 2);
+      } else if (a.ch === '~' || a.ch === '%') {
         X = ctx;
         const above = map.tile(a.tx, a.ty - 1);
         water(px, py, f, a.ch === '%', above !== a.ch && above !== 'd', a.tx, a.ty);
@@ -352,5 +412,5 @@ const Tiles = (() => {
       }
     }
   }
-  return { DEF, get, bake, rebakeTile, drawAnimated, drawBush, drawTile, solid: ch => !!get(ch).s, blocksProj: ch => !!get(ch).p, isWater: ch => !!get(ch).w };
+  return { DEF, get, bake, recolor, rebakeTile, drawAnimated, drawBush, drawTile, solid: ch => !!get(ch).s, blocksProj: ch => !!get(ch).p, isWater: ch => !!get(ch).w };
 })();

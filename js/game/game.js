@@ -82,6 +82,7 @@ const Game = {
     S.hp = S.maxHp;
     this.state = 'play'; this.roomLock = false;
     const e = this.lastEntry || { map: 'house_yves', x: 9.5 * TILE, y: 8 * TILE, dir: 'down' };
+    S.world = e.world || 'ordinary';
     this.loadMap(e.map, e.x, e.y, e.dir);
     this.fadeIn();
   },
@@ -94,10 +95,13 @@ const Game = {
 
   // ------------------------------------------------------------------ maps
   loadMap(id, x, y, dir) {
-    const def = MAPS[id]();
-    this.mapDefs[id] = def;
+    const world = S.world === 'gulep' && GULEP_MAPS[id] ? 'gulep' : 'ordinary';
+    S.world = world;
+    const key = id + (world === 'gulep' ? '@g' : '');
+    const def = MAPS[id](world);
+    this.mapDefs[key] = def;
     const map = new GameMap(def);
-    this.map = map; this.mapId = id;
+    this.map = map; this.mapId = id; this.mapKey = key;
     const floor = map.type === 'dungeon' ? '_' : map.type === 'interior' ? 'o' : '.';
     const clear = (tx, ty) => { const ch = map.tile(tx, ty); if (Tiles.solid(ch) && ch !== 'B' && ch !== 'f' && ch !== '~' && ch !== '%') map.set(tx, ty, floor); };
     (def.objects || []).forEach(o => { if (['sign', 'pickup', 'puddle', 'obelisk', 'chest'].includes(o.type)) clear(o.x, o.y); });
@@ -106,7 +110,7 @@ const Game = {
     this.ents = []; this.particles = []; this.timers = {}; this.scroll = null;
     this.player = new Player(x, y, dir);
     this.add(this.player);
-    NPCS.filter(n => n.map === id && (!n.cond || n.cond())).forEach(n => this.add(new NPC(n)));
+    NPCS.filter(n => n.map === id && (n.world || 'ordinary') === world && (!n.cond || n.cond())).forEach(n => this.add(new NPC(n)));
     (def.objects || []).forEach(o => {
       if (o.cond && !o.cond()) return;
       if (o.type === 'pickup') { if (!S.flags['got_' + o.id]) this.add(new Pickup(o.x * TILE + 8, o.y * TILE + 14, o.item, { id: o.id })); return; }
@@ -118,9 +122,9 @@ const Game = {
     this.trail = [];
     this.musicOver = null;
     // explored data
-    this.mm[id] = null;
+    this.mm[key] = null;
     this.exploreW = Math.ceil(map.w / 4); this.exploreH = Math.ceil(map.h / 4);
-    const ex = S.explored[id];
+    const ex = S.explored[key];
     this.explore = new Uint8Array(this.exploreW * this.exploreH);
     if (ex && ex.length === this.explore.length) for (let i = 0; i < ex.length; i++) this.explore[i] = ex.charCodeAt(i) === 49 ? 1 : 0;
     if (map.rooms) { this.room = map.roomOf(x, y - 6); this.roomLock = false; }
@@ -128,14 +132,15 @@ const Game = {
     this.updateCamera(true);
     this.markExplored();
     S.map = id; S.x = x; S.y = y; S.dir = dir;
-    this.lastEntry = { map: id, x, y, dir };
-    if (map.type !== 'interior') { this.lastOutdoor = { id, name: map.name }; }
+    this.lastEntry = { map: id, x, y, dir, world };
+    if (map.type !== 'interior') { this.lastOutdoor = { id, key, name: map.name }; }
     if (map.rooms && map.onRoomEnter) map.onRoomEnter(this.room.rx + ',' + this.room.ry);
     this.updateMusic();
-    if (!S.discovered['map_' + id]) {
-      S.discovered['map_' + id] = true;
-      if (map.type !== 'interior') UI.banner(map.name.toUpperCase(), map.type === 'dungeon' ? 'A dark and murmuring place' : 'Home, sweet, slightly gooey home');
+    if (!S.discovered['map_' + key]) {
+      S.discovered['map_' + key] = true;
+      if (map.type !== 'interior') UI.banner(map.name.toUpperCase(), world === 'gulep' ? 'The same place. Not the same place.' : map.type === 'dungeon' ? 'A dark and murmuring place' : 'Home, sweet, slightly gooey home');
     }
+    if (world === 'gulep') { Quests.obj('m6', 'cross'); this.achieve('shifter'); }
     if (id === 'cave') Quests.obj('m2', 'cave');
     if (id === 'workshop' && S.flags.davidFollowing) this.delay(0.5, () => Dialogue.start(CUTSCENES.workshopReturn()));
   },
@@ -145,6 +150,40 @@ const Game = {
     AudioSys.sfx('door');
     if (this.map.type !== 'interior') this.lastOutdoorPos = { x: this.player.x / TILE, y: this.player.y / TILE };
     this.fade = { t: 0, phase: 'out', dur: 0.22, mid: () => { this.loadMap(to, x, y, dir); this.autosave(); } };
+  },
+  // ---- Dimension Shifter: pads to go in, anywhere (if unobstructed) to come back
+  shiftBlocked(def, box) {
+    const m = new GameMap(def);
+    const x0 = Math.floor(box.x / TILE), x1 = Math.floor((box.x + box.w - 0.01) / TILE), y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h - 0.01) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (Tiles.solid(m.tile(tx, ty))) return true;
+    const solidTypes = { chest: 1, sign: 1, obelisk: 1, fountain: 3, lectern: 1, slick: 0, block: 1, crystal: 1, rescrystal: 1 };
+    for (const o of def.objects || []) {
+      if (!(o.type in solidTypes) || (o.cond && !o.cond())) continue;
+      const n = solidTypes[o.type];
+      const r = o.type === 'slick' ? { x: o.x * TILE, y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { x: o.x * TILE, y: o.y * TILE, w: n * TILE, h: n * TILE };
+      if (U.overlap(box, r)) return true;
+    }
+    return false;
+  },
+  tryShift() {
+    const p = this.player;
+    if (!GULEP_MAPS[this.mapId] || this.map.type !== 'overworld') { UI.toast('The Shifter can\'t find a seam here.'); AudioSys.sfx('error'); return; }
+    const to = S.world === 'gulep' ? 'ordinary' : 'gulep';
+    if (to === 'gulep' && !this.ents.some(e => e instanceof ShiftPad && e.under(p))) { UI.toast('You need to stand on a Shift Pad to cross over.'); AudioSys.sfx('error'); return; }
+    if (this.shiftBlocked(MAPS[this.mapId](to), p.box())) {
+      UI.toast('Something solid is in the way on the other side!'); AudioSys.sfx('error'); this.shake(0.2, 2);
+      this.burst(p.x, p.y - 8, '#c070ff', 8);
+      return;
+    }
+    AudioSys.sfx('shift');
+    p.state = 'frozen';
+    const x = p.x, y = p.y, dir = p.dir;
+    this.fade = { t: 0, phase: 'out', dur: 0.4, color: to === 'gulep' ? '#b060ff' : '#ffffff', mid: () => {
+      S.world = to;
+      this.loadMap(this.mapId, x, y, dir);
+      this.sparkle(x, y - 8, '#e4b8ff'); this.burst(x, y - 8, '#40e0d0', 12);
+      this.autosave();
+    } };
   },
   fadeIn() { this.fade = { t: 0, phase: 'in', dur: 0.35 }; },
   spawnCompanion(x, y) {
@@ -169,6 +208,13 @@ const Game = {
     if (kind === 'miniboss') {
       S.flags.cave_miniboss = true; this.achieve('miniboss1');
       UI.banner('VICTORY!', 'The Thornbug Knight crumbles');
+    } else if (kind === 'slick') {
+      S.flags.slickGone = true; this.achieve('slick');
+      Quests.obj('m6', 'destroy');
+      UI.banner('THE HEART IS STILL', 'Somewhere, a slick of goo sighs and lets go');
+      this.ents.forEach(e => { if (e instanceof Slime || e instanceof GooBall) { e.dead = true; this.poof(e.x, e.y - 6); } });
+      this.add(new Pickup(e.x, e.y + 4, 'farkle20', { pop: true }));
+      this.delay(2.5, () => this.whenFree(() => Dialogue.start([N('The goo moat shudders. Far away, on the ordinary side, something wet gives a long, defeated sigh.'), Y('That should clear the East Road. Time to tell Brunt.')])));
     } else {
       S.flags.cave_boss = true; this.achieve('boss1');
       UI.banner('VICTORY!', 'Glumbo dissolves into harmless goo');
@@ -183,7 +229,23 @@ const Game = {
     S.flags.chapter1 = true;
     this.whenFree(() => {
       AudioSys.jingle('victory');
-      UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Keep exploring Khummtown for secrets you missed.', 'Chapter 2: The Industrial District — coming soon.'], () => this.autosave());
+      UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
+    });
+  },
+  vanishNPC(id) {
+    const n = this.ents.find(e => e instanceof NPC && e.def.id === id);
+    if (n) { n.dead = true; this.sparkle(n.x, n.y - 10, '#e4b8ff'); this.burst(n.x, n.y - 10, '#40e0d0', 12); }
+  },
+  stageEnd() {
+    if (S.flags.roadOpen) return;
+    S.flags.roadOpen = true;
+    this.map.set(58, 23, '='); this.map.set(58, 24, '=');
+    Tiles.rebakeTile(this.map, 58, 23); Tiles.rebakeTile(this.map, 58, 24);
+    this.map.warps.push({ x: 59, y: 23, h: 2, card: true });
+    AudioSys.sfx('door');
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('THE EAST ROAD IS OPEN', ['You crossed between worlds and stopped the', 'Slick Heart. The gate to the east stands open.', '', 'Still to find in Khummtown: heart pieces on both', 'sides, and three citizens lost in the Gulep Dimension.', '', 'Chapter 2: The Industrial District — coming soon.'], () => this.autosave());
     });
   },
   setVision(on) {
@@ -316,7 +378,7 @@ const Game = {
       case 'tonic': case 'stew': S.inv[item] = (S.inv[item] || 0) + n; if (!S.equipped || (ITEMS[S.equipped].type === 'consumable' && !(S.inv[S.equipped] > 0))) S.equipped = item; break;
       case 'ball': S.qitems.ball = true; Quests.obj('s_ball', 'find'); break;
       case 'shanty': S.qitems.shanty = true; Quests.obj('s_shanty', 'find'); break;
-      case 'letter': case 'jacket': case 'book': S.qitems[item] = true; break;
+      case 'letter': case 'jacket': case 'book': case 'jar': case 'seam': S.qitems[item] = true; break;
       default:
         S.items[item] = true;
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
@@ -369,12 +431,13 @@ const Game = {
     let changed = false;
     const set = (cx, cy) => { if (cx < 0 || cy < 0 || cx >= this.exploreW || cy >= this.exploreH) return; const i = cy * this.exploreW + cx; if (!this.explore[i]) { this.explore[i] = 1; changed = true; } };
     if (this.map.rooms) {
+      const r = this.room;
       for (let cy = Math.floor(r.ry * 11 / 4); cy <= Math.floor((r.ry * 11 + 10) / 4); cy++) for (let cx = r.rx * 5; cx < r.rx * 5 + 5; cx++) set(cx, cy);
     } else {
       const x0 = Math.floor(this.cam.x / 64), x1 = Math.floor((this.cam.x + VW) / 64), y0 = Math.floor(this.cam.y / 64), y1 = Math.floor((this.cam.y + PLAY_H) / 64);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) set(cx, cy);
     }
-    if (changed) { this.mm[this.mapId] = null; S.explored[this.mapId] = Array.from(this.explore).join(''); }
+    if (changed) { this.mm[this.mapKey] = null; S.explored[this.mapKey] = Array.from(this.explore).join(''); }
   },
   tileColor(ch) {
     return ({ '.': '#4a9a3a', ',': '#5aaa40', '=': '#c9a46a', ':': '#b4aea4', 'T': '#1f5a26', 't': '#16401c', 'h': '#1f5a26', 'b': '#2f7a32', 'r': '#8a8a94',
@@ -382,7 +445,7 @@ const Game = {
       '#': '#2b263d', '_': '#6a6488', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
   },
   minimap(otherId) {
-    const id = otherId || this.mapId;
+    const id = otherId || this.mapKey;
     if (this.mm[id]) return this.mm[id];
     const def = otherId ? this.mapDefs[otherId] : null;
     const map = otherId ? (def ? new GameMap(def) : null) : this.map;
@@ -396,6 +459,7 @@ const Game = {
       const col = this.tileColor(map.tile(tx, ty));
       if (col) { x.fillStyle = col; x.fillRect(tx, ty, 1, 1); }
     }
+    if (map.world === 'gulep') Tiles.recolor(x, 0, 0, map.w, map.h);
     this.mm[id] = c;
     return c;
   },
@@ -474,6 +538,7 @@ const Game = {
     for (const w of this.map.warps || []) {
       if (tx >= w.x && tx < w.x + (w.w || 1) && ty >= w.y && ty < w.y + (w.h || 1)) {
         if (w.locked) { p.y += 6; Dialogue.start([N(w.locked)]); return; }
+        if (w.card) { p.x -= 10; UI.card('THE INDUSTRIAL DISTRICT', ['Factories. Warehouses. Tunnels. Something humming', 'deep underground.', '', 'Chapter 2 is under construction at', 'Farkum Productions. Check back soon!'], null); return; }
         this.warp(w.to, w.tx * TILE, w.ty * TILE, w.dir);
         return;
       }
@@ -517,7 +582,7 @@ const Game = {
   },
   discover() {
     for (const l of this.map.landmarks || []) {
-      const k = this.mapId + ':' + l.id;
+      const k = this.mapKey + ':' + l.id;
       if (S.discovered[k]) continue;
       if (U.dist(this.player.x, this.player.y, l.x * TILE, l.y * TILE) < 7 * TILE) {
         S.discovered[k] = true;
@@ -551,6 +616,7 @@ const Game = {
     ctx.globalAlpha = 1;
     if (this.map.dark) this.drawDark(ctx, cx, cy);
     if (this.vision) this.drawVision(ctx);
+    if (this.map.world === 'gulep') this.drawGulepAir(ctx);
     // timed-gate countdown
     for (const k in this.timers) if (this.timers[k] > 0) { Font.draw(ctx, Math.ceil(this.timers[k]) + '', VW / 2, 6, '#ffd84a', { align: 'center', scale: 2, shadow: true }); break; }
     ctx.restore();
@@ -567,7 +633,21 @@ const Game = {
   drawFade(ctx) {
     if (!this.fade) return;
     const a = this.fade.phase === 'out' ? this.fade.t / this.fade.dur : 1 - this.fade.t / this.fade.dur;
-    ctx.fillStyle = 'rgba(0,0,0,' + U.clamp(a, 0, 1) + ')'; ctx.fillRect(0, 0, VW, VH);
+    ctx.globalAlpha = U.clamp(a, 0, 1);
+    ctx.fillStyle = this.fade.color || '#000'; ctx.fillRect(0, 0, VW, VH);
+    ctx.globalAlpha = 1;
+  },
+  drawGulepAir(ctx) {
+    const t = this.time;
+    for (let i = 0; i < 26; i++) {
+      const x = (U.hash(i, 3) * VW + t * 8 * (1 + i % 3) + Math.sin(t + i) * 6) % VW;
+      const y = (U.hash(i, 7) * PLAY_H - t * 10 * (1 + i % 2) + PLAY_H * 50) % PLAY_H;
+      ctx.fillStyle = i % 4 ? 'rgba(228,184,255,0.55)' : 'rgba(64,224,208,0.7)';
+      ctx.fillRect(x | 0, y | 0, 1, i % 3 ? 1 : 2);
+    }
+    const g = ctx.createRadialGradient(VW / 2, PLAY_H / 2, PLAY_H * 0.45, VW / 2, PLAY_H / 2, VW * 0.65);
+    g.addColorStop(0, 'rgba(40,0,60,0)'); g.addColorStop(1, 'rgba(40,0,60,0.45)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, PLAY_H);
   },
   drawDark(ctx, cx, cy) {
     const d = this.darkX;

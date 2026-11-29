@@ -222,6 +222,7 @@ const AudioSys = (() => {
     save: () => { osc('pulse12', 880, 880, 0.06, 0.1); osc('pulse12', 1175, 1175, 0.1, 0.1, 0.07); },
     spit: () => { noise(0.12, 900, 'lowpass', 0.25); osc('sine', 400, 150, 0.12, 0.2); },
     tick: () => osc('square', 1200, 1200, 0.02, 0.08),
+    shift: () => { osc('sine', 180, 1400, 0.55, 0.25); osc('pulse12', 90, 700, 0.55, 0.08); noise(0.6, 300, 'bandpass', 0.2, 0, 5000); },
   };
   function sfx(name) {
     if (!ctx || ctx.state !== 'running' || vol.mute) return;

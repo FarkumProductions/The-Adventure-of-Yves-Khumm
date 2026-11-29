@@ -29,6 +29,7 @@ const MUSIC_CONFIG = {
   boss:         { file: null, synth: 'boss',    volume: 1 },
   miniboss:     { file: null, synth: 'boss',    volume: 1 },
   gulep:        { file: null, synth: 'gulep',   volume: 1 },
+  gulep_overworld: { file: null, synth: 'gulepworld', volume: 1 }, // Gulep Khummtown
   shop:         { file: null, synth: 'house',   volume: 1 },
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 
@@ -55,6 +56,6 @@ const SFX_CONFIG = {
   swing: null, hit: null, enemyDie: null, hurt: null, coin: null, heart: null,
   chest: null, door: null, push: null, switch: null, key: null, text: null,
   menuMove: null, menuSelect: null, menuBack: null, boomerang: null, clank: null,
-  roll: null, charge: null, spin: null, splash: null, bush: null, roar: null,
+  roll: null, shift: null, charge: null, spin: null, splash: null, bush: null, roar: null,
   slam: null, error: null, save: null, unlock: null, spit: null, tick: null, pickup: null,
 };

@@ -31,7 +31,7 @@ const MapBuild = {
 // ---------------------------------------------------------------------------
 // KHUMMTOWN (overworld, 60x44)
 // ---------------------------------------------------------------------------
-function buildKhummtown() {
+function buildKhummtown(world) {
   const W = 60, H = 44, B = MapBuild;
   const g = B.grid(W, H, '.');
   const R = U.rng(4242);
@@ -83,6 +83,15 @@ function buildKhummtown() {
    [44, 13], [45, 13], [25, 32], [21, 20], [34, 33], [49, 33], [3, 37], [4, 37], [56, 12], [56, 13]].forEach(([x, y]) => { if (g[y][x] === '.' || g[y][x] === ',') g[y][x] = 'b'; });
   // flowers around houses
   [[3, 21], [10, 21], [7, 32], [13, 32], [14, 32], [20, 32], [46, 32], [39, 32], [40, 21], [47, 20]].forEach(([x, y]) => { if (g[y][x] === '.') g[y][x] = ','; });
+  // pond island (only reachable by crossing between worlds)
+  [[51, 39], [52, 39], [51, 40], [52, 40]].forEach(([x, y]) => g[y][x] = '.');
+  // meadow stream with a footbridge (it is a goo moat with a broken bridge on the Gulep side)
+  B.rect(g, 47, 12, 1, 9, '~'); g[15][47] = 'N'; g[16][47] = 'N';
+  // bush ring hiding the meadow Shift Pad
+  [[50, 17], [51, 17], [52, 17], [50, 18], [52, 18], [50, 19], [51, 19], [52, 19]].forEach(([x, y]) => g[y][x] = 'b');
+  g[18][51] = '.';
+  const roadOpen = !!S.flags.roadOpen;
+  if (roadOpen) { g[23][58] = '='; g[24][58] = '='; }
 
   const buildings = [
     { x: 4, y: 17, w: 6, h: 5, door: 2, roof: '#3a6ab0', wall: '#f0e0c0', windows: [0, 4], chimney: true },
@@ -95,9 +104,12 @@ function buildKhummtown() {
   ];
   buildings.forEach(b => { MapBuild.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
 
-  return {
-    id: 'khummtown', name: 'Khummtown', region: 'khummtown', type: 'overworld', music: 'town', outside: 'T',
-    rows: MapBuild.rows(g), buildings,
+  const PADS = [[45, 21], [52, 40], [54, 24], [51, 18], [36, 27]];
+  const pads = PADS.map(([x, y]) => ({ type: 'shiftpad', x, y, cond: () => !!S.items.shifter }));
+  if (world === 'gulep') return buildGulepKhummtown(g, buildings, pads, PADS);
+  const def = {
+    id: 'khummtown', name: 'Khummtown', region: 'khummtown', type: 'overworld', music: 'town', outside: 'T', world: 'ordinary',
+    rows: null, buildings,
     musicZones: [
       { x: 2, y: 2, w: 22, h: 14, slot: 'overworld' },
       { x: 42, y: 36, w: 12, h: 6, slot: 'dirty_deckhand' },
@@ -112,6 +124,7 @@ function buildKhummtown() {
       { x: 10, y: 31, locked: 'Old Mabel\'s house. A note on the door: "On the porch. Always on the porch."' },
       { x: 17, y: 31, locked: 'Pip\'s house. From inside: "PIP? Is that you? Don\'t track goo in!"' },
       { x: 26, y: 34, locked: 'Khummtown Post. CLOSED — "Postman\'s back went Gulep."' },
+      ...(roadOpen ? [{ x: 59, y: 23, h: 2, card: true }] : []),
     ],
     objects: [
       { type: 'fountain', x: 30, y: 21 },
@@ -127,6 +140,9 @@ function buildKhummtown() {
       { type: 'pickup', id: 'ball', item: 'ball', x: 22, y: 4, cond: () => Quests.active('s_ball') && !S.qitems.ball && !Quests.objDone('s_ball', 'find') },
       { type: 'pickup', id: 'frag_meadow', item: 'fragment', x: 38, y: 6 },
       { type: 'lectern', x: 55, y: 3 },
+      { type: 'chest', id: 'island_hp', x: 51, y: 39, item: 'heartpiece' },
+      { type: 'slick', x: 56, y: 22, w: 2, h: 4, cond: () => !S.flags.slickGone },
+      ...pads,
     ],
     bushLoot: { '12,18': { id: 'frag_bush', item: 'fragment' } },
     enemies: [
@@ -146,6 +162,77 @@ function buildKhummtown() {
       { id: 'pond', x: 48, y: 39, label: 'Khumm Pond', icon: 'water' },
       { id: 'gate', x: 58, y: 23.5, label: 'East Gate', icon: 'gate' },
       { id: 'obelisk', x: 32, y: 5, label: 'The Obelisk', icon: 'star' },
+    ],
+  };
+  def.rows = MapBuild.rows(g);
+  return def;
+}
+
+// ---------------------------------------------------------------------------
+// GULEP KHUMMTOWN — same geography, different contents.
+// Rules: you can only cross INTO this world on a Shift Pad; you can return
+// to the ordinary world from anywhere that isn't blocked on the other side.
+// ---------------------------------------------------------------------------
+function buildGulepKhummtown(g, buildings, pads, PADS) {
+  const B = MapBuild, R = U.rng(777);
+  const slickGone = !!S.flags.slickGone;
+  // crystal forest
+  for (let y = 2; y <= 15; y++) for (let x = 2; x <= 23; x++) if (g[y][x] === 't' && R() < 0.35) g[y][x] = 'V';
+  // a path that only exists here: west through the woods
+  B.rect(g, 4, 13, 13, 1, 'G'); g[12][4] = 'G'; g[12][5] = 'G'; g[11][4] = 'G';
+  // the pond (and stream) have drained away
+  for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) if (g[y][x] === '~') g[y][x] = 'G';
+  [[43, 41], [53, 38], [44, 38]].forEach(([x, y]) => g[y][x] = 'Z');
+  // Murmur Cave is sealed by crystal
+  g[4][13] = 'V'; g[4][14] = 'V';
+  // east gate: rubble, and the road beyond is pure goo
+  g[23][58] = 'R'; g[24][58] = 'R'; g[23][59] = 'Z'; g[24][59] = 'Z';
+  // goo moat around the Slick Heart plateau (the footbridge is broken here)
+  B.rect(g, 47, 11, 11, 1, 'Z'); B.rect(g, 47, 21, 11, 1, 'Z'); B.rect(g, 47, 11, 1, 11, 'Z');
+  for (let y = 12; y <= 20; y++) for (let x = 48; x <= 57; x++) if ('b,'.includes(g[y][x])) g[y][x] = '.';
+  [[48, 20], [57, 12], [57, 20], [48, 12]].forEach(([x, y]) => g[y][x] = 'V');
+  // ruined houses: Mabel's and Pip's are rubble, the post office is gone
+  const ruin = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) g[y][x] = R() < 0.55 ? 'R' : 'G'; };
+  ruin(8, 27, 5, 5); ruin(15, 27, 5, 5);
+  B.rect(g, 24, 30, 5, 5, 'G'); g[30][24] = 'V'; g[34][28] = 'V';
+  // crystal growths in Echo Square
+  [[24, 16], [38, 16], [24, 28], [38, 28]].forEach(([x, y]) => g[y][x] = 'V');
+  // Shift Pad sites are always solid ground on both sides
+  PADS.forEach(([x, y]) => { if (Tiles.solid(g[y][x]) || g[y][x] === 'G') g[y][x] = '.'; });
+  g[40][52] = 'G'; g[39][51] = 'G';
+  const keep = [0, 1, 2, 6].map(i => Object.assign({}, buildings[i], { sign: buildings[i].sign ? '???' : undefined }));
+  const sealed = 'The door is sealed with humming crystal. Nothing on this side lives indoors.';
+  return {
+    id: 'khummtown', name: 'Gulep Khummtown', region: 'khummtown', type: 'overworld', music: 'gulep_overworld', outside: 'T', world: 'gulep',
+    rows: B.rows(g), buildings: keep,
+    musicZones: slickGone ? [] : [{ x: 48, y: 12, w: 10, h: 9, slot: 'boss' }],
+    warps: [
+      { x: 6, y: 21, locked: 'Your front door. On this side, it opens onto a wall of purple crystal. Rude.' },
+      { x: 30, y: 15, locked: sealed }, { x: 43, y: 19, locked: sealed }, { x: 42, y: 32, locked: sealed },
+    ],
+    objects: [
+      { type: 'fountain', x: 30, y: 21 },
+      { type: 'obelisk', x: 32, y: 5 },
+      { type: 'sign', x: 25, y: 17, text: 'ECHO SQUARE\nPopulation: everyone who isn\'t here.' },
+      { type: 'sign', x: 41, y: 37, text: 'KHUMM POND (EMPTY)\nThe water went somewhere. Probably your side.' },
+      { type: 'sign', x: 45, y: 14, text: 'Beyond the goo, something beats like a heart.\nThe bridge is broken here. Is it broken everywhere?' },
+      { type: 'chest', id: 'gulep_hp', x: 4, y: 12, item: 'heartpiece' },
+      { type: 'rescrystal', id: 'rc1', x: 49, y: 13, cond: () => !S.flags.slickGone },
+      { type: 'rescrystal', id: 'rc2', x: 56, y: 19, cond: () => !S.flags.slickGone },
+      ...pads,
+    ],
+    enemies: [
+      { t: 'wisp', x: 15, y: 8 }, { t: 'wisp', x: 30, y: 6 }, { t: 'wisp', x: 40, y: 26 }, { t: 'wisp', x: 21, y: 33 },
+      { t: 'echoslime', x: 36, y: 34 }, { t: 'echoslime', x: 10, y: 22 }, { t: 'echoslime', x: 20, y: 5 }, { t: 'echoslime', x: 49, y: 39 },
+      { t: 'echoslime', x: 17, y: 11 }, { t: 'wisp', x: 52, y: 27 },
+      { t: 'slickheart', x: 53, y: 15, cond: () => !S.flags.slickGone },
+    ],
+    landmarks: [
+      { id: 'echo_square', x: 31, y: 22, label: 'Echo Square', icon: 'star' },
+      { id: 'dry_pond', x: 48, y: 39, label: 'The Dry Pond', icon: 'water' },
+      { id: 'crystal_woods', x: 12, y: 10, label: 'Crystal Woods', icon: 'tree' },
+      { id: 'heart', x: 53, y: 16, label: 'The Slick Heart', icon: 'dungeon' },
+      { id: 'inv_obelisk', x: 32, y: 5, label: 'Inverted Obelisk', icon: 'star' },
     ],
   };
 }
@@ -345,6 +432,8 @@ function buildCave() {
   };
 }
 
+/* Maps that have a Gulep Dimension counterpart (builder receives the world). */
+const GULEP_MAPS = { khummtown: true };
 const MAPS = {
   khummtown: buildKhummtown,
   house_yves: buildHouse,

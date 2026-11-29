@@ -14,11 +14,11 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Interact / talk | E | TALK |
 | Run | Hold Shift | Push stick fully |
 | Dodge roll | C | ROLL |
-| Use equipped item | Q | ITEM |
+| Use equipped item / Dimension Shifter | Q | ITEM |
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapter 1)
+## What's in this build (Chapter 1 + Stage 6: the Gulep Dimension)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -27,7 +27,13 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - Dungeon puzzles: push blocks onto plates, small key + locked door, timed pressure plate, boomerang crystal switches, room shutters, Zelda-style screen rooms.
 - 4 main quests, 7 side quests, quest journal, 19 NPCs including Girtha Khumm and David Netanyahu (with an escort/companion sequence).
 - Heart pieces, Farkles currency, shop, cosmetic Polyester Jacket, achievements, world map + minimap with fog of war.
-- A first glimpse of the Gulep Dimension.
+- **The Dimension Shifter & Gulep Khummtown** (Stage 6):
+  - Main quests *A Hole in a Jar* (capture the cave's seam so Girtha can build the Shifter) and *Two Khummtowns*.
+  - Cross **into** the Gulep Dimension only on glowing **Shift Pads**; return **from anywhere**, unless something solid occupies that spot in the ordinary world.
+  - Same geography, different contents: dry pond bed, crystal woods, ruined houses, goo moats, sealed doors, a Gulep-only forest path, its own palette, ambience and music.
+  - Two-world puzzles: reach the pond island by walking the dry bed and crossing back; reach the moated plateau by using the intact bridge and hidden pad on the ordinary side.
+  - Boss **The Slick Heart**: armoured shell, two resonance crystals that must be struck within a few seconds of each other, goo volleys and slime spawns. Destroying it dissolves the slick on the East Road.
+  - New enemies (Wisps that phase out and dash, Echo Slimes that split), four Gulep "echo" NPCs, and the side quest *The Vanished*: rescue three missing townsfolk.
 
 ## Project layout
 ```
@@ -49,9 +55,10 @@ Slots already wired in: `dirty_deckhand` (pond docks), `zue_hua_piao_piao` (musi
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
+- Gulep counterpart: have the builder accept `world`, return a Gulep variant for `'gulep'`, add the id to `GULEP_MAPS`, and place `shiftpad` objects. NPCs with `world: 'gulep'` only appear on that side.
 - New NPC: add an entry to `NPCS` in `js/world/npcs.js` (look + `talk()` returning dialogue steps).
 - New quest: add to `QUESTS` in `js/world/quests.js`, then call `Quests.start/obj/complete` from dialogue.
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
 ## Roadmap
-Stage 6 (the Dimension Shifter and real world-switching), then the Industrial District, Gas Station, Gulep Plains, Neon District, The Unknown and dungeons 2–8, following the development booklet.
+The Industrial District, Gas Station, Gulep Plains, Neon District, The Unknown and dungeons 2–8, following the development booklet.

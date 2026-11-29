@@ -138,6 +138,7 @@ class Player extends Ent {
   useItem(a) {
     const it = S.equipped;
     if (!it) { UI.toast('No item equipped — open the menu to equip one.'); AudioSys.sfx('error'); return; }
+    if (it === 'shifter') { Game.tryShift(); return; }
     if (it === 'boomerang') {
       if (this.boomerang) return;
       const m = Math.hypot(a.x, a.y);
@@ -868,7 +869,7 @@ class Prop extends TileObj {   // fountain, obelisk, puddle, lectern, cocoon, ri
     if (this.kind === 'fountain') { this.solid = true; this.hb = { x: -8, y: -16, w: 48, h: 46 }; }
     if (this.kind === 'obelisk' || this.kind === 'lectern' || this.kind === 'cocoon') { this.solid = true; this.hb = { x: -7, y: -12, w: 14, h: 12 }; }
     if (this.kind === 'puddle') { this.layer = 0; this.hb = { x: -7, y: -10, w: 14, h: 8 }; }
-    if (this.kind === 'rift') { this.hb = { x: -6, y: -16, w: 12, h: 16 }; this.layer = 2; }
+    if (this.kind === 'rift') { this.hb = { x: -8, y: -20, w: 16, h: 26 }; this.layer = 2; }
   }
   update(dt) { this.t += dt; }
   interact() {
@@ -886,8 +887,9 @@ class Prop extends TileObj {   // fountain, obelisk, puddle, lectern, cocoon, ri
         ctx.fillStyle = '#6a6460'; ctx.fillRect(px + 1, py + 3, 46, 44);
         ctx.fillStyle = '#d0ccc4'; ctx.fillRect(px + 2, py + 2, 44, 42);
         ctx.fillStyle = '#a8a29a'; ctx.fillRect(px + 2, py + 40, 44, 4);
-        ctx.fillStyle = '#3a7bd5'; ctx.fillRect(px + 6, py + 6, 36, 32);
-        ctx.fillStyle = '#7ab4f8';
+        const gw = Game.map.world === 'gulep';
+        ctx.fillStyle = gw ? '#5a1a80' : '#3a7bd5'; ctx.fillRect(px + 6, py + 6, 36, 32);
+        ctx.fillStyle = gw ? '#c070ff' : '#7ab4f8';
         for (let i = 0; i < 6; i++) ctx.fillRect(px + 8 + ((i * 7 + Math.floor(t * 8)) % 30), py + 9 + i * 5, 4, 1);
         // purple swirl
         ctx.fillStyle = '#9a4ad0';

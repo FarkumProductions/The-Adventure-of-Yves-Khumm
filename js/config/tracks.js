@@ -60,6 +60,14 @@ const TRACKS = {
       { wave: 'pulse12', vol: 0.03, notes: 'C6 . G#5 . E5 . C5 . | D6 . A#5 . F#5 . D5 . ' },
     ]
   },
+  gulepworld: { // Gulep Khummtown — the town theme, folded wrong
+    bpm: 88, channels: [
+      { wave: 'pulse12', vol: 0.09, notes: 'E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - A5 - G#5 - E5 C5 | D5 - - - . . . . | E5 - G#5 - C6 - B5 A5 | G#5 - E5 - C5 - D5 E5 | F#5 - D5 - B4 - G#4 B4 | C5 - - - . . . . ' },
+      { wave: 'sine', vol: 0.2, notes: 'C3 - - - G2 - - - | A2 - - - E2 - - - | D3 - - - A2 - - - | E2 - - - B2 - - - ' },
+      { wave: 'triangle', vol: 0.06, notes: 'C5 . E5 . G#5 . E5 . | A4 . C5 . E5 . C5 . ' },
+      { wave: 'drums', vol: 0.3, notes: 'k . . . . . h . | . . . . s . . . ' },
+    ]
+  },
   // Farkum Productions slot placeholders (original compositions)
   deckhand: { // "Dirty Deckhand" slot — a crusty sea shanty in 6/8
     bpm: 112, channels: [

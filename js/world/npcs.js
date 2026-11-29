@@ -28,11 +28,21 @@ const LOOKS = {
   lou:      { id: 'lou', skin: '#e0b088', hair: '#8a6a4a', hat: 'cap', hatColor: '#c8a040', beard: '#8a6a4a', shirt: '#6a8a3a', overalls: true, pants: '#3a5a9a' },
   tess:     { id: 'tess', skin: '#d8a070', hair: '#3a2010', hairStyle: 'ponytail', shirt: '#e06080', pants: '#4a4a7a', blush: '#f09080' },
   clem:     { id: 'clem', skin: '#f2c49a', hair: '#a06030', hairStyle: 'short', shirt: '#5a7aa0', pants: '#3a3a3a', mustache: '#a06030' },
+  // vanished citizens
+  benny:    { id: 'benny', skin: '#e8b890', hair: '#8a8a8a', hairStyle: 'bald', mustache: '#8a8a8a', shirt: '#6a7a3a', overalls: true, pants: '#4a4a6a' },
+  marta:    { id: 'marta', skin: '#f0c8a0', hair: '#b03a2a', hairStyle: 'long', shirt: '#3a8a6a', shirt2: '#6ab08a', dress: true },
+  ozzie:    { id: 'ozzie', skin: '#c89070', hair: '#2a1a10', hat: 'cap', hatColor: '#d03a3a', shirt: '#3a6ad0', pants: '#5a4a3a', blush: '#f09080' },
 };
+// Gulep Dimension echoes: same people, wrong colours
+['girtha', 'mayor', 'deckhand', 'wendel', 'benny', 'marta', 'ozzie'].forEach(k => {
+  LOOKS[k + '_echo'] = Object.assign({}, LOOKS[k], { id: k + '_echo', skin: '#c8b0e8', eye: '#40e0d0', shirt: U.mix(LOOKS[k].shirt, '#9a4ad0', 0.5), pants: U.mix(LOOKS[k].pants || '#34406e', '#3a1a5a', 0.5), hair: U.mix(LOOKS[k].hair || '#5a3a20', '#40e0d0', 0.35) });
+});
 const SPEAKERS = {
   'Yves': 'yves', 'Girtha': 'girtha', 'David': 'david', 'Mayor Garnet': 'mayor', 'Wendel': 'wendel', 'Old Mabel': 'mabel', 'Pip': 'pip',
   'Postman Duggan': 'duggan', 'Dr. Quill': 'quill', 'Rosalind': 'rosalind', 'Guard Brunt': 'brunt', 'Tibbs': 'tibbs', 'Oskar': 'oskar',
-  'Dirty Deckhand': 'deckhand', 'Hooded Stranger': 'stranger', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
+  'Dirty Deckhand': 'deckhand', 'Hooded Stranger': 'stranger', 'Benny Coil': 'benny', 'Marta Fenn': 'marta', 'Ozzie': 'ozzie',
+  'Echo Girtha': 'girtha_echo', 'Melted Mayor': 'mayor_echo', 'Violet Deckhand': 'deckhand_echo', 'Hollow Wendel': 'wendel_echo',
+  'Benny?': 'benny_echo', 'Marta?': 'marta_echo', 'Ozzie?': 'ozzie_echo', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
 };
 const Y = t => ({ s: 'Yves', t });
 const N = t => ({ n: t });
@@ -84,7 +94,13 @@ const CUTSCENES = {
     say('David', 'I need to tell Girtha. Get me out of here. I\'ll walk behind you. Bravely.'),
     { fn: () => { Quests.obj('m2', 'rescue'); Quests.complete('m2'); Quests.start('m3'); S.flags.davidFollowing = true; Game.spawnCompanion(); } },
   ],
-  rift: () => S.flags.sawRift ? [N('A thin purple seam hangs in the air, humming. It won\'t open again... not without the right tool.')] : [
+  rift: () => (Quests.active('m5') && S.qitems.jar && !S.flags.seamCaught) ? [
+    N('You unscrew the Seam Jar and hold it up to the thin purple seam...'),
+    { fn: () => { Game.setVision(true); AudioSys.sfx('shift'); } },
+    N('The seam stretches, hisses, and pours into the jar like purple smoke. The lid snaps shut on its own.'),
+    { fn: () => { Game.setVision(false); S.flags.seamCaught = true; S.qitems.jar = false; S.qitems.seam = true; Quests.obj('m5', 'capture'); AudioSys.jingle('item'); } },
+    Y('Got it. I hope it doesn\'t mind being in a pickle jar.'),
+  ] : S.flags.sawRift ? [N('A thin purple seam hangs in the air, humming. It won\'t open again... not without the right tool.')] : [
     N('You reach toward the tear...'),
     { fn: () => Game.setVision(true) },
     N('For a moment the cave isn\'t a cave. It\'s the same place — but wrong. Purple. Breathing.'),
@@ -133,7 +149,8 @@ const THINGS = {
     return [N('The fountain gurgles. The purple swirl at the bottom turns slowly, like it\'s thinking.')];
   },
   puddle: () => [N('A puddle of purple ^Gulep^ goo. It\'s warm. It hums faintly. When you lean closer, it leans away.')],
-  obelisk: () => [N('A smooth black obelisk. Nobody in Khummtown remembers it being built.'),
+  obelisk: () => Game.map.world === 'gulep' ? [N('Here the obelisk stands upside down, its tip buried, its base pointing at the purple sky.'),
+    N('The inscription is reversed: "WHERE THE WORLD FOLDS, LOOK TWICE." Somehow it reads the same both ways.')] : [N('A smooth black obelisk. Nobody in Khummtown remembers it being built.'),
     N('An inscription: "WHERE THE WORLD FOLDS, LOOK TWICE."'),
     ...(S.flags.sawRift ? [N('It hums at exactly the same pitch as the tear in Murmur Cave.')] : [N('It hums when you stand close.')])],
   lectern: () => {
@@ -149,6 +166,8 @@ const THINGS = {
       { fn: () => { S.flags.uniqueOne = true; S.qitems.book = true; Game.achieve('unique'); } },
     ];
   },
+  slick: () => [N('A heaving wall of purple goo blocks the East Road. Dozens of eyes blink at you, unbothered.'),
+    N(S.items.shifter ? 'Thin purple threads trail from it into thin air — as if it\'s being fed from somewhere you can\'t see.' : 'Your sword would just get stuck. Possibly forever.')],
   cocoon: () => [N('David is sealed inside a pulsing Gulep cocoon. He\'s... snoring?')],
   cracked: () => [N('A cracked section of wall. Cold air whistles through. Something heavy might break it.')],
   locked: () => [N('A locked door with a keyhole. You need a Small Key.')],
@@ -196,6 +215,34 @@ const NPCS = [
         ['If something\'s armoured from the front... maybe don\'t hit it from the front? Just a thought from a genius.'],
         ['Shiny things are often hard. Stunned things are often soft. That\'s not science, it\'s just life.'],
       ]);
+      if (Quests.objDone('m4', 'guard') && !Quests.has('m5')) return [
+        'Brunt says the slick won\'t budge? Of course it won\'t. I took a sample. It isn\'t sitting ON the road, Yves. It\'s coming THROUGH it.',
+        'Something on the other side is pumping goo into ours. We can\'t fight it from here.',
+        'So we go there. I can build a ^Dimension Shifter^. I\'ve had the plans for years — I just never had a core.',
+        'The core needs a living piece of the tear between worlds. That seam you found in Murmur Cave? Perfect.',
+        'Take this ^Seam Jar^. Hold it up to the seam and it\'ll do the rest. Probably. Try not to get sucked in.',
+        { get: 'jar' }, { fn: () => Quests.start('m5') }];
+      if (Quests.active('m5')) {
+        if (S.qitems.seam) return [
+          'Is that... it IS! Look at it squirm. Give it here. Gently. GENTLY.',
+          N('Girtha works furiously. Sparks fly. Something screams in B-flat. The workshop smells of burnt toast and thunder.'),
+          'Done. The ^Dimension Shifter^. Don\'t lick it.',
+          { fn: () => { S.qitems.seam = false; Quests.obj('m5', 'return'); } },
+          { get: 'shifter' },
+          'Here\'s how it works. The walls between worlds are thin in certain spots. I\'ve marked them: ^Shift Pads^. Glowing purple circles.',
+          'Stand on one and use the Shifter, and you\'ll cross into the Gulep Dimension. There\'s one right outside my door.',
+          'Coming back is easier: use it anywhere over there. BUT — if something solid is in the same spot on our side, it won\'t let you through.',
+          'So think in two maps. A place you can\'t reach here might be reachable there. And the other way around.',
+          'Now go find whatever is feeding that slick. Same town, different rules. Be careful.',
+          { fn: () => { Quests.complete('m5'); Quests.start('m6'); } }];
+        return cycle('girtha_m5', [['The seam is in Murmur Cave, in the big chamber where you found David. Use the jar on it.'], ['Don\'t drop that jar. It\'s the only one. I made it from a pickle jar and ambition.']]);
+      }
+      if (Quests.active('m6')) return cycle('girtha_m6', [
+        ['Shift Pads: stand on one and use the Shifter. Coming back works anywhere that isn\'t blocked on our side.'],
+        ['The goo on the East Road is being fed from the other side. Follow the purple.'],
+        ['Something blocked over there might be open over here. And the other way around. Think in two maps.'],
+        ['There\'s a pad on that little island in the pond. Nobody can reach it. Well. Nobody on THIS side.'],
+      ]);
       if (Quests.active('m4') || Quests.done('m4')) return cycle('girtha_m4', [
         ['I\'m designing a hammer heavy enough to crack that slick on the East Road. Working name: "The Big One."'],
         ['The Dimension Shifter needs a core. Something that hums at the same pitch as the Gulep. Keep your ears open.'],
@@ -221,6 +268,16 @@ const NPCS = [
         ['I\'d go with you, but someone has to stand here looking official.'],
       ]);
       if (Quests.active('m3')) return ['Is that David behind you? Looking like a wet napkin? Splendid work! Take him to Girtha before he drips on the fountain.'];
+      if (Quests.active('s_vanished') && ['benny', 'marta', 'ozzie'].every(k => S.flags['rescued_' + k])) return [
+        'Benny! Marta! Little Ozzie! All home, all slightly purple around the edges, all complaining. It\'s a MIRACLE.',
+        'Khummtown owes you, Yves Khumm. I\'ll put it in writing. In small print. But I\'ll put it in writing.',
+        { fn: () => { Quests.obj('s_vanished', 'report'); Quests.complete('s_vanished'); } }];
+      if (Quests.active('s_vanished')) return ['Benny Coil, Marta Fenn and little Ozzie. If they\'re anywhere, they\'re on the... other side. Bring them home.'];
+      if (S.items.shifter && !Quests.has('s_vanished')) return [
+        'Yves! Girtha tells me you can visit the... other place. The purple one.',
+        'Our three missing citizens — Benny Coil, Marta Fenn and little Ozzie — vanished on Tuesday. If they\'re anywhere, they\'re there.',
+        'Please find them. Benny owes the town eleven Farkles in library fines.',
+        { fn: () => Quests.start('s_vanished') }];
       return cycle('mayor_after', [
         ['You found David! I\'m having a statue made. Of me. For delegating so well.'],
         ['The East Road is closed until that slick is dealt with. I\'ve formed a committee. The committee is also stuck in goo.'],
@@ -342,8 +399,15 @@ const NPCS = [
       return cycle('deck_after', [['That verse is the best thing I ever wrote. It\'s also why I\'m banned from three harbours.'], ['Some say there\'s a bar in the Neon District named after me. I say I\'ve never been there. I say a lot of things.']]);
     } },
   // ---------- east road ----------
-  { id: 'brunt', name: 'Guard Brunt', look: 'brunt', map: 'khummtown', x: 56.5, y: 22, dir: 'down',
+  { id: 'brunt', name: 'Guard Brunt', look: 'brunt', map: 'khummtown', x: 54.5, y: 21, dir: 'down',
     talk: () => {
+      if (Quests.active('m6') && S.flags.slickGone) return [
+        'Khumm! You won\'t believe it. The slick just... sighed. Like a deflating mattress. Then it slid into the ditch and died.',
+        Y('You\'re welcome.'),
+        'YOU did that? From where? ...Never mind. I don\'t want to know. The gate\'s open. The road east is yours.',
+        { fn: () => { Quests.obj('m6', 'report'); Quests.complete('m6'); Quests.obj('m4', 'east'); Quests.complete('m4'); Quests.start('m7'); Game.stageEnd(); } }];
+      if (Quests.active('m6')) return cycle('brunt_m6', [['That slick hasn\'t moved an inch. Girtha says it\'s fed from "the other side." I say it\'s fed from spite.'], ['It ate another wheelbarrow. I\'m starting to think it\'s collecting them.']]);
+      if (Quests.has('m7')) return cycle('brunt_m7', [['Road\'s open. Go on, before the goo changes its mind.'], ['The Industrial District is a long walk. Bring snacks. Don\'t bring wheelbarrows.']]);
       if (Quests.active('m4') && !Quests.objDone('m4', 'guard')) return [
         'Road east is shut, Khumm. There\'s a slick of Gulep goo on it the size of a barn. It ate a wheelbarrow. On purpose.',
         Y('Girtha\'s building something to break through.'),
@@ -407,4 +471,75 @@ const NPCS = [
         ...(S.flags.sawRift ? [['A tear in the air? Fascinating! Terrifying! Fascinating! I\'ll need a bigger notebook.']] : []),
       ]);
     } },
+  // =========================================================================
+  // GULEP DIMENSION — echoes of Khummtown
+  // =========================================================================
+  { id: 'echo_girtha', name: 'Echo Girtha', look: 'girtha_echo', map: 'khummtown', world: 'gulep', x: 26.5, y: 20, dir: 'down',
+    talk: () => cycle('echo_girtha', [
+      ['Oh. The loud Yves. From the side with all the colours.', 'I\'m Girtha. The echo of her, anyway. When she thinks very hard over there, I exist a little more over here.'],
+      ['The heart beyond the moat is pumping goo into your road. Strike its two crystals at almost the same moment. It hates harmony.'],
+      ['The pond here dried out on Tuesday. If you stood where the island is and crossed back... you\'d be standing on it, over there.'],
+      ['The bridge to the heart is broken on this side. Is it broken on yours? Bridges are funny like that.'],
+    ]) },
+  { id: 'melted_mayor', name: 'Melted Mayor', look: 'mayor_echo', map: 'khummtown', world: 'gulep', x: 29.5, y: 26, dir: 'down',
+    talk: () => cycle('melted_mayor', [
+      ['Ordinance Twelve: everything is permitted on Tuesdays. It is always Tuesday.'],
+      ['I am the mayor of what is left. It is mostly hats.'],
+      ['Three of yours wandered in on Tuesday. They cannot find the way back. They are too interesting to be boring enough.'],
+    ]) },
+  { id: 'violet_deckhand', name: 'Violet Deckhand', look: 'deckhand_echo', map: 'khummtown', world: 'gulep', x: 48, y: 40.2, dir: 'up',
+    talk: () => cycle('violet_deckhand', [
+      ['Arr. No water on this side o\' the pond. Still the smoothest sailin\' I ever did.'],
+      ['Tell me other self his shanty\'s too clean. He\'ll know what I mean.'],
+      ['♪ Zue Hua Piao Piao... ♪ Even the goo knows that one.'],
+    ]) },
+  { id: 'hollow_wendel', name: 'Hollow Wendel', look: 'wendel_echo', map: 'khummtown', world: 'gulep', x: 31.5, y: 17.2, dir: 'down',
+    talk: () => cycle('hollow_wendel', [
+      ['Welcome to Wendel\'s. We sell nothing. Business has never been better.'],
+      ['Buy one silence, get one free.'],
+      ['The other me keeps nine hundred bowls. I keep the holes in the middle of them.'],
+    ]) },
+  { id: 'benny_g', name: 'Benny?', look: 'benny_echo', map: 'khummtown', world: 'gulep', x: 46.5, y: 40, dir: 'down', cond: () => !S.flags.rescued_benny,
+    talk: () => [
+      'Huh? You can SEE me? Everyone else walks right through me. Well — nobody else is here. But still.',
+      'I\'m Benny Coil. Tuesday I was fixing the pond pump, there was a POP, and now everything\'s purple and I can\'t find my shoes.',
+      Y('Your shoes are on your feet.'),
+      'Oh. OH. ...Well, that\'s one problem solved.',
+      Y('To get home, think of something really boring. Ordinary-world boring.'),
+      'Boring... tax forms... beige paint... the Mayor\'s speeches...',
+      ...rescueSteps('benny', 'Benny')] },
+  { id: 'marta_g', name: 'Marta?', look: 'marta_echo', map: 'khummtown', world: 'gulep', x: 8.5, y: 13, dir: 'down', cond: () => !S.flags.rescued_marta,
+    talk: () => [
+      'A visitor! Are you real? I came to the woods to pick mushrooms. The mushrooms picked me.',
+      'I\'m Marta Fenn. I\'ve been walking in circles since Tuesday. The trees keep turning into crystals when I\'m not looking.',
+      Y('Think of home. Something ordinary.'),
+      'Home... my cat, Admiral Whiskers. He\'s probably furious. He\'s always furious. How comforting.',
+      ...rescueSteps('marta', 'Marta')] },
+  { id: 'ozzie_g', name: 'Ozzie?', look: 'ozzie_echo', map: 'khummtown', world: 'gulep', x: 26.5, y: 32, dir: 'down', cond: () => !S.flags.rescued_ozzie,
+    talk: () => [
+      'Are you a ghost? I\'m not scared. I\'m only a little bit scared.',
+      'I was posting a letter and the post office went away. Then the sky went purple. I\'m Ozzie. I\'m seven and a half.',
+      Y('Want to go home, Ozzie? Think about something really normal.'),
+      'Mum\'s meatloaf. I\'m thinking REALLY hard about mum\'s meatloaf.',
+      ...rescueSteps('ozzie', 'Ozzie')] },
+  // ---------- rescued citizens back in the ordinary world ----------
+  { id: 'benny', name: 'Benny Coil', look: 'benny', map: 'khummtown', x: 45.5, y: 36, dir: 'down', cond: () => !!S.flags.rescued_benny,
+    talk: () => cycle('benny', [['I\'m back! Still a bit purple round the edges. The pond pump says hi.'], ['Funny thing — the pond on the other side is dry. Over here it\'s wet. I prefer wet. I\'ve decided.']]) },
+  { id: 'marta', name: 'Marta Fenn', look: 'marta', map: 'khummtown', x: 21.5, y: 22, dir: 'down', cond: () => !!S.flags.rescued_marta,
+    talk: () => cycle('marta', [['Admiral Whiskers was furious. Worth it. Thank you, Yves.'], ['No more mushroom picking for me. The mushrooms know my name now.']]) },
+  { id: 'ozzie', name: 'Ozzie', look: 'ozzie', map: 'khummtown', x: 23.5, y: 33, dir: 'down', wander: 2, cond: () => !!S.flags.rescued_ozzie,
+    talk: () => cycle('ozzie', [['I told everyone you\'re a ghost hunter. Is that okay?'], ['Mum made meatloaf. I ate three plates. I\'m never going purple again.']]) },
 ];
+function rescueSteps(key, name) {
+  return [
+    N(name + ' flickers... then fades away, back toward the ordinary world.'),
+    { fn: () => {
+      S.flags['rescued_' + key] = true;
+      if (!Quests.has('s_vanished')) Quests.start('s_vanished');
+      Game.vanishNPC(key + '_g');
+      const n = ['benny', 'marta', 'ozzie'].filter(k => S.flags['rescued_' + k]).length;
+      UI.toast('Vanished citizens found: ' + n + '/3', 'obj');
+      AudioSys.jingle('secret');
+    } },
+  ];
+}

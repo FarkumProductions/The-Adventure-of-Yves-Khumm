@@ -446,6 +446,12 @@ const Sprites = (() => {
         case 'book':
           b.rect(3, 2, 10, 12, '#1a1a1a'); b.rect(4, 3, 8, 10, '#2a2a2a'); b.rect(12, 3, 1, 10, '#e8e0d0'); b.rect(6, 6, 4, 1, '#c8c8c8');
           break;
+        case 'jar': case 'seam':
+          b.rect(5, 1, 6, 2, '#8a8a9a'); b.rect(4, 3, 8, 1, '#5a5a6a');
+          b.rect(3, 4, 10, 11, '#c8e8f0'); b.rect(4, 5, 8, 9, name === 'seam' ? '#2a1040' : '#e8f8ff');
+          if (name === 'seam') { b.line(8, 5, 7, 8, '#c070ff'); b.line(7, 8, 9, 11, '#40e0d0'); b.line(9, 11, 8, 13, '#c070ff'); b.set(6, 6, '#ffffff'); }
+          else b.rect(5, 5, 1, 6, '#ffffff');
+          break;
         case 'cap':
           b.rect(3, 6, 10, 5, '#3060c0'); b.rect(2, 10, 13, 2, '#2040a0'); b.rect(5, 7, 3, 2, '#6090f0');
           break;

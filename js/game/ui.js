@@ -138,7 +138,7 @@ const UI = {
   },
   drawBossBar(ctx) {
     const b = Game.ents.find(e => e.boss && !e.dead && Game.inActiveRoom(e));
-    if (!b || !Game.roomLock) return;
+    if (!b || !(Game.roomLock || (!Game.map.rooms && U.dist(b.x, b.y, Game.player.x, Game.player.y) < 150))) return;
     const w = 160, x = (VW - w) / 2, y = VH - 14;
     ctx.fillStyle = '#0c0818'; ctx.fillRect(x - 2, y - 2, w + 4, 9);
     ctx.fillStyle = '#3a2030'; ctx.fillRect(x, y, w, 5);
@@ -461,7 +461,7 @@ const UI = {
     slot('k_goo', 96, 71, 'goo', (S.inv.goo || 0) > 0 || S.achievements.first_goo, S.inv.goo || 0, null);
     slot('k_hp', 122, 71, 'heartpiece', true, S.heartPieces + '/4', null);
     Font.draw(ctx, 'SPECIAL', 160, 62, '#9ad8ff');
-    const special = ['ball', 'letter', 'shanty', 'jacket', 'book'].filter(k => S.qitems[k]);
+    const special = ['ball', 'letter', 'shanty', 'jar', 'seam', 'jacket', 'book'].filter(k => S.qitems[k]);
     special.forEach((it, i) => slot('q_' + it, 160 + i * 26, 71, it, true, null, () => {
       if (it === 'jacket') { S.outfit = S.outfit === 'poly' ? 'normal' : 'poly'; UI.toast(S.outfit === 'poly' ? 'Polyester Jacket: ON. You crackle with static.' : 'Back to the classic red jacket.'); }
     }));
@@ -539,7 +539,7 @@ const UI = {
     Menu.begin('map');
     const gulepKnown = !!S.flags.sawRift;
     Menu.btn('w_ord', 8, 25, 94, 13, 'Ordinary World', () => { this.mapWorld = 'ordinary'; });
-    Menu.btn('w_gul', 8, 40, 94, 13, gulepKnown ? 'Gulep Dimension' : '??? ', () => { this.mapWorld = 'gulep'; });
+    Menu.btn('w_gul', 8, 40, 94, 13, gulepKnown || S.items.shifter ? 'Gulep Dimension' : '??? ', () => { this.mapWorld = 'gulep'; });
     Menu.end(ctx);
     const world = this.mapWorld || 'ordinary';
     // region grid
@@ -557,36 +557,39 @@ const UI = {
     // detail map
     const mx = 108, my = 25, mw = 204, mh = 150;
     ctx.fillStyle = '#0c0818'; ctx.fillRect(mx, my, mw, mh);
-    if (world === 'gulep') {
-      ctx.fillStyle = 'rgba(154,74,208,' + (0.15 + Math.sin(Game.time * 2) * 0.05) + ')'; ctx.fillRect(mx, my, mw, mh);
-      const t = gulepKnown ? ['The Gulep Dimension.', 'A second Khummtown, folded', 'behind this one.', '', 'You glimpsed it through a tear', 'in Murmur Cave.', '', 'Mapping it requires a way', 'to cross over...'] : ['Unknown.', '', 'Something is out there.'];
-      t.forEach((l, i) => Font.draw(ctx, l, mx + mw / 2, my + 30 + i * 11, '#e4b8ff', { align: 'center' }));
+    const base = m.type === 'interior' ? (Game.lastOutdoor || { id: m.id }).id : m.id;
+    const key = base + (world === 'gulep' ? '@g' : '');
+    const isCur = key === Game.mapKey;
+    if (world === 'gulep') { ctx.fillStyle = 'rgba(154,74,208,' + (0.12 + Math.sin(Game.time * 2) * 0.04) + ')'; ctx.fillRect(mx, my, mw, mh); }
+    const visited = isCur || (S.discovered['map_' + key] && Game.mapDefs[key]);
+    if (!visited) {
+      const t = world === 'gulep'
+        ? (!gulepKnown ? ['Unknown.', '', 'Something is out there.'] : !GULEP_MAPS[base] ? ['No seam leads here.'] : S.items.shifter ? ['Unexplored.', '', 'Stand on a Shift Pad and use', 'the Dimension Shifter to cross.'] : ['The Gulep Dimension.', 'A second Khummtown, folded', 'behind this one.', '', 'Crossing over requires', 'the right tool...'])
+        : ['No map for this place.'];
+      t.forEach((l, i) => Font.draw(ctx, l, mx + mw / 2, my + 40 + i * 11, world === 'gulep' ? '#e4b8ff' : '#8a80b0', { align: 'center' }));
       return;
     }
-    const target = m.type === 'interior' ? Game.lastOutdoor || m : m;
-    const mm = Game.minimap(target.id === m.id ? null : target.id);
+    const mm = Game.minimap(isCur ? null : key);
+    const def = isCur ? m : Game.mapDefs[key];
     if (mm) {
       const sc = Math.max(1, Math.min(Math.floor(mw / mm.width), Math.floor(mh / mm.height)));
       const ox = mx + Math.floor((mw - mm.width * sc) / 2), oy = my + Math.floor((mh - mm.height * sc) / 2);
       ctx.drawImage(mm, ox, oy, mm.width * sc, mm.height * sc);
-      // landmarks
-      const def = target.id === m.id ? m : null;
-      const lms = (def ? def.landmarks : (Game.mapDefs[target.id] || {}).landmarks) || [];
-      lms.forEach(l => {
-        if (!S.discovered[target.id + ':' + l.id]) return;
+      const lms = (def && def.landmarks) || [];
+      const known = lms.filter(l => S.discovered[key + ':' + l.id]);
+      known.forEach(l => {
         const lx = ox + Math.round(l.x * sc), ly = oy + Math.round(l.y * sc);
         ctx.fillStyle = l.icon === 'dungeon' ? '#ff4060' : '#ffd84a';
         ctx.fillRect(lx - 1, ly - 1, 3, 3);
         ctx.fillStyle = '#140a1c'; ctx.fillRect(lx, ly, 1, 1);
       });
-      // player
-      const pp = target.id === m.id ? { x: Game.player.x / TILE, y: Game.player.y / TILE } : Game.lastOutdoorPos;
+      // Shift Pads
+      if (S.items.shifter && GULEP_MAPS[base]) ((def && def.objects) || []).filter(o => o.type === 'shiftpad').forEach(o => { ctx.fillStyle = Math.floor(Game.time * 3) % 2 ? '#e4b8ff' : '#9a4ad0'; ctx.fillRect(ox + Math.round((o.x + 0.5) * sc) - 1, oy + Math.round((o.y + 0.5) * sc) - 1, 2, 2); });
+      const pp = isCur ? { x: Game.player.x / TILE, y: Game.player.y / TILE } : (Game.lastOutdoor && Game.lastOutdoor.key === key ? Game.lastOutdoorPos : null);
       if (pp && Math.floor(Game.time * 4) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(ox + Math.round(pp.x * sc) - 2, oy + Math.round(pp.y * sc) - 2, 4, 4); ctx.fillStyle = '#ff2040'; ctx.fillRect(ox + Math.round(pp.x * sc) - 1, oy + Math.round(pp.y * sc) - 1, 2, 2); }
-      // landmark names list
-      const known = lms.filter(l => S.discovered[target.id + ':' + l.id]);
-      Font.draw(ctx, 'Discovered: ' + known.length + '/' + lms.length, mx + 4, my + mh - 10, '#8a80b0');
-      Font.draw(ctx, target.name || '', mx + 4, my + 3, '#ffffff', { shadow: true });
-    } else Font.draw(ctx, 'No map for this place.', mx + mw / 2, my + 60, '#8a80b0', { align: 'center' });
+      Font.draw(ctx, 'Discovered: ' + known.length + '/' + lms.length + (S.items.shifter && GULEP_MAPS[base] ? '  ·  pads' : ''), mx + 4, my + mh - 10, '#8a80b0');
+      Font.draw(ctx, def ? def.name : '', mx + 4, my + 3, '#ffffff', { shadow: true });
+    }
   },
   tabTrophies(ctx) {
     UI.panel(ctx, 4, 21, 312, 160, true);
@@ -595,9 +598,9 @@ const UI = {
     Font.draw(ctx, 'ACHIEVEMENTS  ' + got + '/' + ids.length, 12, 26, '#ffd84a');
     ids.forEach((id, i) => {
       const a = ACHIEVEMENTS[id], has = S.achievements[id];
-      const y = 40 + i * 15;
-      ctx.drawImage(Sprites.icon(has ? 'heart_container' : 'key'), 0, 0, 16, 16, 12, y - 2, 11, 11);
-      if (!has) { ctx.fillStyle = 'rgba(12,8,24,0.8)'; ctx.fillRect(12, y - 2, 11, 11); }
+      const y = 38 + i * 11;
+      ctx.drawImage(Sprites.icon(has ? 'heart_container' : 'key'), 0, 0, 16, 16, 12, y - 1, 9, 9);
+      if (!has) { ctx.fillStyle = 'rgba(12,8,24,0.8)'; ctx.fillRect(12, y - 1, 9, 9); }
       Font.draw(ctx, has || !a.hidden ? a.name : '???', 28, y, has ? '#ffffff' : '#8a80b0');
       Font.draw(ctx, has || !a.hidden ? a.desc : 'A hidden achievement.', 120, y, has ? '#c8c0e0' : '#5a5070');
     });
