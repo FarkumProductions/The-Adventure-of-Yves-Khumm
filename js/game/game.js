@@ -1,0 +1,596 @@
+'use strict';
+/* =========================================================================
+   GAME — state machine, map loading, camera, rooms, collisions, rendering,
+   world events, saving glue.
+   States: 'title' | 'play' | 'menu' | 'gameover'
+   ========================================================================= */
+const Game = {
+  state: 'title', map: null, mapId: null, mapDefs: {}, ents: [], player: null,
+  cam: { x: 0, y: 0 }, time: 0, particles: [], timers: {}, delays: [], whenFreeQ: [],
+  shakeT: 0, shakeM: 0, roomLock: false, lockKind: null, room: null, scroll: null, fade: null,
+  trail: [], settings: null, saveFlash: 0, vision: false, musicOver: null, lastEntry: null,
+  lastOutdoor: null, lastOutdoorPos: null, autosavePending: false, autosaveCd: 0, discT: 0, mm: {},
+  get cutscene() { return Dialogue.active || !!this.fade; },
+
+  init(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+    [this.darkC, this.darkX] = U.makeCanvas(VW, PLAY_H);
+    this.settings = Save.loadSettings();
+    this.applySettings();
+    AudioSys.playMusic('title');
+  },
+  applySettings() {
+    const s = this.settings;
+    AudioSys.setVolumes({ music: s.music, sfx: s.sfx, mute: s.mute });
+    Save.saveSettings(s);
+    if (typeof Main !== 'undefined') Main.layout();
+  },
+
+  // ------------------------------------------------------------------ flow
+  newGame(slot) {
+    S = Save.newState(slot);
+    this.state = 'play'; UI.screen = 'play';
+    this.roomLock = false;
+    this.loadMap('house_yves', 3.5 * TILE, 3.6 * TILE, 'down');
+    this.fadeIn();
+    this.saveTo(slot, true);
+    this.delay(0.9, () => Dialogue.start(INTRO, { onEnd: () => {
+      const g = this.ents.find(e => e.def && e.def.id === 'girtha_intro');
+      if (g) { g.path = [{ x: g.x, y: 9.4 * TILE }, { x: 10 * TILE, y: 9.4 * TILE }, { x: 10 * TILE, y: 10.8 * TILE }]; g.onPathEnd = () => { g.dead = true; AudioSys.sfx('door'); }; }
+      this.autosave();
+    } }));
+  },
+  loadGame(slot) {
+    const d = Save.read(slot);
+    if (!d) { AudioSys.sfx('error'); return; }
+    S = Object.assign(Save.newState(slot), d);
+    S.slot = slot;
+    ['items', 'inv', 'qitems', 'keys', 'quests', 'flags', 'explored', 'discovered', 'achievements'].forEach(k => { if (!S[k] || typeof S[k] !== 'object') S[k] = {}; });
+    this.state = 'play'; UI.screen = 'play'; this.roomLock = false;
+    if (!MAPS[S.map]) { S.map = 'khummtown'; S.x = 6.5 * TILE; S.y = 23 * TILE; }
+    this.loadMap(S.map, S.x, S.y, S.dir || 'down');
+    if (this.blocked(this.player.box(), this.player)) { const sp = this.safeSpawn(); this.player.x = sp.x; this.player.y = sp.y; }
+    if (S.flags.introDone === undefined && S.map === 'house_yves') S.flags.introDone = true;
+    this.fadeIn();
+    UI.toast('Welcome back, Yves.');
+  },
+  saveTo(slot, silent) {
+    if (!S) return false;
+    S.slot = slot;
+    if (this.player && this.player.state !== 'dead') { S.x = this.player.x; S.y = this.player.y; S.dir = this.player.dir; S.map = this.mapId; }
+    S.savedAt = Date.now();
+    const ok = Save.write(slot, S);
+    if (ok && !silent) { this.saveFlash = 2; AudioSys.sfx('save'); }
+    return ok;
+  },
+  autosave() { this.autosavePending = true; },
+  toTitle() {
+    this.state = 'title'; UI.screen = 'title'; S = null; this.ents = []; this.map = null; this.fade = null;
+    Dialogue.active = false; UI.cardObj = null; UI.confirmObj = null; this.delays = []; this.whenFreeQ = [];
+    AudioSys.playMusic('title');
+  },
+  playerDie() {
+    this.player.state = 'dead'; this.player.deathT = 0;
+    this.state = 'gameover';
+    S.flags.deaths = (S.flags.deaths || 0) + 1;
+    AudioSys.stop(); AudioSys.jingle('gameover');
+    Menu.focus.gameover = 'go_cont';
+  },
+  respawn() {
+    S.hp = S.maxHp;
+    this.state = 'play'; this.roomLock = false;
+    const e = this.lastEntry || { map: 'house_yves', x: 9.5 * TILE, y: 8 * TILE, dir: 'down' };
+    this.loadMap(e.map, e.x, e.y, e.dir);
+    this.fadeIn();
+  },
+  safeSpawn() {
+    const e = this.map.spawn;
+    if (e) return { x: e.x * TILE, y: e.y * TILE };
+    if (this.lastEntry && this.lastEntry.map === this.mapId) return this.lastEntry;
+    return { x: this.map.w * 8, y: this.map.h * 8 };
+  },
+
+  // ------------------------------------------------------------------ maps
+  loadMap(id, x, y, dir) {
+    const def = MAPS[id]();
+    this.mapDefs[id] = def;
+    const map = new GameMap(def);
+    this.map = map; this.mapId = id;
+    const floor = map.type === 'dungeon' ? '_' : map.type === 'interior' ? 'o' : '.';
+    const clear = (tx, ty) => { const ch = map.tile(tx, ty); if (Tiles.solid(ch) && ch !== 'B' && ch !== 'f' && ch !== '~' && ch !== '%') map.set(tx, ty, floor); };
+    (def.objects || []).forEach(o => { if (['sign', 'pickup', 'puddle', 'obelisk', 'chest'].includes(o.type)) clear(o.x, o.y); });
+    (def.enemies || []).forEach(e => clear(Math.floor(e.x), Math.floor(e.y)));
+    Tiles.bake(map);
+    this.ents = []; this.particles = []; this.timers = {}; this.scroll = null;
+    this.player = new Player(x, y, dir);
+    this.add(this.player);
+    NPCS.filter(n => n.map === id && (!n.cond || n.cond())).forEach(n => this.add(new NPC(n)));
+    (def.objects || []).forEach(o => {
+      if (o.cond && !o.cond()) return;
+      if (o.type === 'pickup') { if (!S.flags['got_' + o.id]) this.add(new Pickup(o.x * TILE + 8, o.y * TILE + 14, o.item, { id: o.id })); return; }
+      const C = OBJECT_TYPES[o.type];
+      if (C) this.add(new C(o));
+    });
+    (def.enemies || []).forEach(e => { if (e.cond && !e.cond()) return; const C = ENEMY_TYPES[e.t]; if (C) this.add(new C(e.x * TILE + 8, e.y * TILE + 14)); });
+    if (S.flags.davidFollowing) this.spawnCompanion(x, y + 4);
+    this.trail = [];
+    this.musicOver = null;
+    // explored data
+    this.mm[id] = null;
+    this.exploreW = Math.ceil(map.w / 4); this.exploreH = Math.ceil(map.h / 4);
+    const ex = S.explored[id];
+    this.explore = new Uint8Array(this.exploreW * this.exploreH);
+    if (ex && ex.length === this.explore.length) for (let i = 0; i < ex.length; i++) this.explore[i] = ex.charCodeAt(i) === 49 ? 1 : 0;
+    if (map.rooms) { this.room = map.roomOf(x, y - 6); this.roomLock = false; }
+    else this.room = null;
+    this.updateCamera(true);
+    this.markExplored();
+    S.map = id; S.x = x; S.y = y; S.dir = dir;
+    this.lastEntry = { map: id, x, y, dir };
+    if (map.type !== 'interior') { this.lastOutdoor = { id, name: map.name }; }
+    if (map.rooms && map.onRoomEnter) map.onRoomEnter(this.room.rx + ',' + this.room.ry);
+    this.updateMusic();
+    if (!S.discovered['map_' + id]) {
+      S.discovered['map_' + id] = true;
+      if (map.type !== 'interior') UI.banner(map.name.toUpperCase(), map.type === 'dungeon' ? 'A dark and murmuring place' : 'Home, sweet, slightly gooey home');
+    }
+    if (id === 'cave') Quests.obj('m2', 'cave');
+    if (id === 'workshop' && S.flags.davidFollowing) this.delay(0.5, () => Dialogue.start(CUTSCENES.workshopReturn()));
+  },
+  add(e) { this.ents.push(e); return e; },
+  warp(to, x, y, dir) {
+    if (this.fade) return;
+    AudioSys.sfx('door');
+    if (this.map.type !== 'interior') this.lastOutdoorPos = { x: this.player.x / TILE, y: this.player.y / TILE };
+    this.fade = { t: 0, phase: 'out', dur: 0.22, mid: () => { this.loadMap(to, x, y, dir); this.autosave(); } };
+  },
+  fadeIn() { this.fade = { t: 0, phase: 'in', dur: 0.35 }; },
+  spawnCompanion(x, y) {
+    if (this.ents.some(e => e instanceof Companion && !e.dead)) return;
+    this.add(new Companion(x != null ? x : this.player.x, y != null ? y : this.player.y + 10));
+  },
+  removeCompanion() { this.ents.filter(e => e instanceof Companion).forEach(e => { e.dead = true; this.poof(e.x, e.y - 8); }); },
+  freeDavid() {
+    S.flags.davidFreed = true;
+    const c = this.ents.find(e => e instanceof Prop && e.kind === 'cocoon');
+    if (c) { c.dead = true; this.poof(c.x, c.y - 8, 16); this.burst(c.x, c.y - 8, '#c070ff', 14); AudioSys.sfx('splash'); this.spawnCompanion(c.x, c.y + 4); }
+  },
+  lockRoom(kind) {
+    this.roomLock = true; this.lockKind = kind;
+    AudioSys.sfx('door');
+    this.updateMusic();
+  },
+  bossDefeated(kind, e) {
+    this.roomLock = false;
+    AudioSys.jingle('victory', () => this.updateMusic());
+    this.shake(0.5, 3);
+    if (kind === 'miniboss') {
+      S.flags.cave_miniboss = true; this.achieve('miniboss1');
+      UI.banner('VICTORY!', 'The Thornbug Knight crumbles');
+    } else {
+      S.flags.cave_boss = true; this.achieve('boss1');
+      UI.banner('VICTORY!', 'Glumbo dissolves into harmless goo');
+      this.add(new Pickup(30 * TILE + 8, 5 * TILE + 14, 'heart_container', { id: 'hc_cave', pop: true }));
+      this.add(new Prop({ type: 'rift', x: 37, y: 2 }));
+      this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.davidFreed())));
+    }
+    this.autosave();
+  },
+  chapterEnd() {
+    if (S.flags.chapter1) return;
+    S.flags.chapter1 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Keep exploring Khummtown for secrets you missed.', 'Chapter 2: The Industrial District — coming soon.'], () => this.autosave());
+    });
+  },
+  setVision(on) {
+    this.vision = on;
+    if (on) { AudioSys.playMusic('gulep'); this.shake(0.3, 2); AudioSys.sfx('roar'); }
+    else this.updateMusic();
+  },
+  musicOverride(slot) { this.musicOver = slot; this.updateMusic(); },
+  updateMusic() {
+    if (!this.map) return;
+    let slot = this.map.music;
+    if (this.roomLock) slot = this.lockKind === 'miniboss' ? 'miniboss' : 'boss';
+    else if (this.musicOver) slot = this.musicOver;
+    else if (this.vision) slot = 'gulep';
+    else if (this.map.musicZones) {
+      const tx = this.player.x / TILE, ty = this.player.y / TILE;
+      for (const z of this.map.musicZones) if (tx >= z.x && ty >= z.y && tx < z.x + z.w && ty < z.y + z.h) { slot = z.slot; break; }
+    }
+    if (AudioSys.slot !== slot) AudioSys.playMusic(slot);
+  },
+
+  // ------------------------------------------------------------------ helpers
+  delay(t, fn) { this.delays.push({ t, fn }); },
+  whenFree(fn) { this.whenFreeQ.push(fn); },
+  setTimer(k, v) { this.timers[k] = Math.max(this.timers[k] || 0, v); },
+  timer(k) { return this.timers[k] || 0; },
+  shake(t, m) { this.shakeT = Math.max(this.shakeT, t); this.shakeM = m; },
+  heal(n) { S.hp = Math.min(S.maxHp, S.hp + n); },
+  achieve(id) {
+    if (!S || S.achievements[id]) return;
+    S.achievements[id] = Date.now();
+    UI.toast('★ Achievement: ' + ACHIEVEMENTS[id].name, 'ach');
+    AudioSys.sfx('key');
+    this.autosave();
+  },
+  inActiveRoom(e) {
+    if (!this.map.rooms || !this.room) return true;
+    const x0 = this.room.rx * 320, y0 = this.room.ry * 176;
+    return e.x >= x0 && e.x < x0 + 320 && e.y - 4 >= y0 && e.y - 4 < y0 + 176;
+  },
+  resetBlocks(room) { this.ents.forEach(e => { if (e instanceof Block && e.o.room === room) e.reset(); }); },
+
+  // ------------------------------------------------------------------ collision
+  blocked(box, self, opts = {}) {
+    const x0 = Math.floor(box.x / TILE), x1 = Math.floor((box.x + box.w - 0.01) / TILE);
+    const y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h - 0.01) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const d = Tiles.get(this.map.tile(tx, ty));
+      if (d.s && !(opts.fly && d.w)) return true;
+    }
+    for (const e of this.ents) if (e !== self && e.solid && !e.dead && U.overlap(box, e.box())) return true;
+    return false;
+  },
+  tryMove(e, dx, dy, opts) {
+    const b = e.box(); b.x += dx; b.y += dy;
+    if (!this.blocked(b, e, opts)) { e.x += dx; e.y += dy; return true; }
+    const n = Math.floor(Math.abs(dx || dy)), sx = Math.sign(dx), sy = Math.sign(dy);
+    for (let i = 0; i < n; i++) { const b2 = e.box(); b2.x += sx; b2.y += sy; if (this.blocked(b2, e, opts)) break; e.x += sx; e.y += sy; }
+    return false;
+  },
+  move(e, dx, dy, opts = {}) {
+    const r = { hitX: false, hitY: false };
+    if (dx && !this.tryMove(e, dx, 0, opts)) { r.hitX = true; if (opts.nudge && Math.abs(dy) < 0.01) this.nudge(e, 'x', Math.sign(dx), opts); }
+    if (dy && !this.tryMove(e, 0, dy, opts)) { r.hitY = true; if (opts.nudge && Math.abs(dx) < 0.01) this.nudge(e, 'y', Math.sign(dy), opts); }
+    return r;
+  },
+  nudge(e, axis, s, opts) {   // slide around corners (Zelda-style)
+    for (let off = 1; off <= 6; off++) for (const sg of [-1, 1]) {
+      const b = e.box();
+      if (axis === 'x') { b.y += off * sg; b.x += s; } else { b.x += off * sg; b.y += s; }
+      if (!this.blocked(b, e, opts)) {
+        const b2 = e.box(); if (axis === 'x') b2.y += sg; else b2.x += sg;
+        if (!this.blocked(b2, e, opts)) { if (axis === 'x') e.y += sg; else e.x += sg; }
+        return;
+      }
+    }
+  },
+  projBlocked(x, y) {
+    if (Tiles.blocksProj(this.map.tile(Math.floor(x / TILE), Math.floor(y / TILE)))) return true;
+    for (const e of this.ents) if (e.solid && !e.dead && (e instanceof Gate || e instanceof LockDoor || e instanceof Block) && U.pointIn(x, y, e.box())) return true;
+    return false;
+  },
+  entAhead(p, pred) {
+    const v = U.dirVec[p.dir], b = p.box(); b.x += v.x * 4; b.y += v.y * 4;
+    return this.ents.find(e => !e.dead && pred(e) && U.overlap(b, e.box()));
+  },
+  findInteractive(probe) {
+    return this.ents.find(e => e.interactive && !e.dead && e !== this.player && U.overlap(probe, e.box()) && (!(e instanceof Chest) || e.visible));
+  },
+  interact(p) {
+    const v = U.dirVec[p.dir];
+    const px = p.x + v.x * 12, py = p.y - 4 + v.y * 12;
+    let e = this.findInteractive({ x: px - 5, y: py - 5, w: 10, h: 10 });
+    if (!e && this.map.tile(Math.floor(px / TILE), Math.floor(py / TILE)) === 'K') e = this.findInteractive({ x: px + v.x * 16 - 5, y: py + v.y * 16 - 5, w: 10, h: 10 });
+    if (e && e.interact(p) !== false) return true;
+    const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
+    const r = this.map.reads && this.map.reads[tx + ',' + ty];
+    if (r) { Dialogue.start(THINGS[r] ? THINGS[r]() : [N(r)]); return true; }
+    const ch = this.map.tile(tx, ty);
+    if (ch === 'x') { Dialogue.start(THINGS.cracked()); return true; }
+    return false;
+  },
+  cutBushes(box) {
+    const x0 = Math.floor(box.x / TILE), x1 = Math.floor((box.x + box.w) / TILE), y0 = Math.floor(box.y / TILE), y1 = Math.floor((box.y + box.h) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      if (this.map.tile(tx, ty) !== 'b') continue;
+      const cx = tx * TILE + 8, cy = ty * TILE + 8;
+      if (!U.overlap(box, { x: tx * TILE + 3, y: ty * TILE + 3, w: 10, h: 10 })) continue;
+      this.map.set(tx, ty, '.');
+      Tiles.rebakeTile(this.map, tx, ty);
+      AudioSys.sfx('bush');
+      for (let i = 0; i < 8; i++) this.particles.push({ x: cx, y: cy, vx: U.rnd(-50, 50), vy: U.rnd(-70, 10), g: 160, life: U.rnd(0.4, 0.7), max: 0.7, c: U.pick(['#3e8f3a', '#6cc050', '#1f5a26']), s: 2 });
+      S.bushesCut = (S.bushesCut || 0) + 1;
+      if (S.bushesCut >= 50) this.achieve('bushes');
+      const loot = this.map.bushLoot && this.map.bushLoot[tx + ',' + ty];
+      if (loot && !S.flags['got_' + loot.id]) this.add(new Pickup(cx, cy + 6, loot.item, { id: loot.id, pop: true }));
+      else { const r = Math.random(); if (r < 0.12) this.add(new Pickup(cx, cy + 6, 'farkle', { pop: true })); else if (r < 0.2 && S.hp < S.maxHp) this.add(new Pickup(cx, cy + 6, 'heart', { pop: true })); }
+    }
+  },
+
+  // ------------------------------------------------------------------ items
+  give(item, n = 1) {
+    switch (item) {
+      case 'farkles': S.farkles = Math.min(9999, S.farkles + n); break;
+      case 'heartpiece': S.heartPieces++; if (S.heartPieces >= 4) { S.heartPieces -= 4; S.maxHp += 2; S.hp = S.maxHp; this.achieve('hearts'); } break;
+      case 'heart_container': S.maxHp += 2; S.hp = S.maxHp; break;
+      case 'key': S.keys[this.mapId] = (S.keys[this.mapId] || 0) + n; break;
+      case 'goo': S.inv.goo = (S.inv.goo || 0) + n; this.achieve('first_goo'); break;
+      case 'fragment': S.inv.fragment = (S.inv.fragment || 0) + n; break;
+      case 'tonic': case 'stew': S.inv[item] = (S.inv[item] || 0) + n; if (!S.equipped || (ITEMS[S.equipped].type === 'consumable' && !(S.inv[S.equipped] > 0))) S.equipped = item; break;
+      case 'ball': S.qitems.ball = true; Quests.obj('s_ball', 'find'); break;
+      case 'shanty': S.qitems.shanty = true; Quests.obj('s_shanty', 'find'); break;
+      case 'letter': case 'jacket': case 'book': S.qitems[item] = true; break;
+      default:
+        S.items[item] = true;
+        if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
+        if (item === 'boomerang') Quests.obj('m2', 'treasure');
+    }
+  },
+  itemGetSteps(item, n = 1) {
+    const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
+    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter'];
+    const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
+    const p = this.player;
+    let msg = null;
+    return [
+      { fn: () => { const before = S.maxHp; this.give(item, n); p.state = 'hold'; p.holdItem = def.icon; AudioSys.jingle(item === 'heartpiece' || item === 'heart_container' ? 'heart' : 'item');
+        if (item === 'heartpiece') msg = S.maxHp > before ? 'Four pieces! They form a new Heart Container. Your maximum health increased!' : 'You have ' + S.heartPieces + ' of 4 pieces. Collect ' + (4 - S.heartPieces) + ' more to form a new heart.'; } },
+      { n: 'You got ' + name + '!' },
+      { n: def.desc },
+      { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); this.autosave(); } },
+    ];
+  },
+  collectPickup(p) {
+    const big = () => { const st = this.itemGetSteps(p.item, p.n); if (Dialogue.active) Dialogue.push(st); else Dialogue.start(st); };
+    switch (p.item) {
+      case 'farkle': S.farkles += 1; AudioSys.sfx('coin'); break;
+      case 'farkle5': S.farkles += 5; AudioSys.sfx('coin'); break;
+      case 'farkle20': S.farkles += 20; AudioSys.sfx('coin'); break;
+      case 'heart': this.heal(2); AudioSys.sfx('heart'); break;
+      case 'goo': this.give('goo'); AudioSys.sfx('pickup'); UI.toast('Gulep Goo +1  (' + S.inv.goo + ' total)'); break;
+      default: big();
+    }
+  },
+  drop(x, y, kind) {
+    const r = Math.random();
+    if (kind === 'slime' && Math.random() < 0.4) { this.add(new Pickup(x, y, 'goo', { pop: true })); return; }
+    if (r < 0.3) this.add(new Pickup(x, y, 'farkle', { pop: true }));
+    else if (r < 0.48 && S.hp < S.maxHp) this.add(new Pickup(x, y, 'heart', { pop: true }));
+    else if (r < 0.54) this.add(new Pickup(x, y, 'farkle5', { pop: true }));
+  },
+
+  // ------------------------------------------------------------------ particles
+  burst(x, y, c, n = 6) { for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: U.rnd(-60, 60), vy: U.rnd(-60, 60), g: 0, life: U.rnd(0.2, 0.4), max: 0.4, c, s: 2 }); },
+  poof(x, y, n = 8) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; this.particles.push({ x, y, vx: Math.cos(a) * U.rnd(20, 50), vy: Math.sin(a) * U.rnd(20, 50) - 10, g: -20, life: U.rnd(0.3, 0.6), max: 0.6, c: U.pick(['#ffffff', '#d8d0e8', '#a8a0c0']), s: 3 }); } },
+  dust(x, y) { this.particles.push({ x: x + U.rnd(-3, 3), y: y - 1, vx: U.rnd(-10, 10), vy: U.rnd(-15, -5), g: 0, life: 0.3, max: 0.3, c: '#d8c8a0', s: 2 }); },
+  sparkle(x, y, c) { for (let i = 0; i < 10; i++) this.particles.push({ x: x + U.rnd(-8, 8), y: y + U.rnd(-8, 8), vx: 0, vy: -20, g: 0, life: U.rnd(0.3, 0.7), max: 0.7, c, s: 1 }); },
+
+  // ------------------------------------------------------------------ exploration / minimap
+  markExplored() {
+    if (!this.map || !this.explore) return;
+    let changed = false;
+    const set = (cx, cy) => { if (cx < 0 || cy < 0 || cx >= this.exploreW || cy >= this.exploreH) return; const i = cy * this.exploreW + cx; if (!this.explore[i]) { this.explore[i] = 1; changed = true; } };
+    if (this.map.rooms) {
+      for (let cy = Math.floor(r.ry * 11 / 4); cy <= Math.floor((r.ry * 11 + 10) / 4); cy++) for (let cx = r.rx * 5; cx < r.rx * 5 + 5; cx++) set(cx, cy);
+    } else {
+      const x0 = Math.floor(this.cam.x / 64), x1 = Math.floor((this.cam.x + VW) / 64), y0 = Math.floor(this.cam.y / 64), y1 = Math.floor((this.cam.y + PLAY_H) / 64);
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) set(cx, cy);
+    }
+    if (changed) { this.mm[this.mapId] = null; S.explored[this.mapId] = Array.from(this.explore).join(''); }
+  },
+  tileColor(ch) {
+    return ({ '.': '#4a9a3a', ',': '#5aaa40', '=': '#c9a46a', ':': '#b4aea4', 'T': '#1f5a26', 't': '#16401c', 'h': '#1f5a26', 'b': '#2f7a32', 'r': '#8a8a94',
+      '~': '#3a7bd5', 'd': '#a87a4a', 'F': '#8b5a2b', 'C': '#8a6a4a', 'c': '#1a1020', 'B': '#c05a40', 'D': '#6a3a1e', 'f': '#7ab4f8', 'g': '#9a4ad0', '*': '#7a5a30',
+      '#': '#2b263d', '_': '#6a6488', '%': '#2a4a8a', '+': '#ff9030', 'x': '#3b3550', '!': '#ffd84a', 'i': '#3b3550', '0': null })[ch] || '#5a5470';
+  },
+  minimap(otherId) {
+    const id = otherId || this.mapId;
+    if (this.mm[id]) return this.mm[id];
+    const def = otherId ? this.mapDefs[otherId] : null;
+    const map = otherId ? (def ? new GameMap(def) : null) : this.map;
+    if (!map) return null;
+    const ew = Math.ceil(map.w / 4);
+    const ex = otherId ? S.explored[otherId] || '' : null;
+    const isExp = (tx, ty) => { const i = Math.floor(ty / 4) * ew + Math.floor(tx / 4); return otherId ? ex[i] === '1' : this.explore[i]; };
+    const [c, x] = U.makeCanvas(map.w, map.h);
+    for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
+      if (!isExp(tx, ty)) continue;
+      const col = this.tileColor(map.tile(tx, ty));
+      if (col) { x.fillStyle = col; x.fillRect(tx, ty, 1, 1); }
+    }
+    this.mm[id] = c;
+    return c;
+  },
+
+  // ------------------------------------------------------------------ update
+  update(dt) {
+    this.time += dt;
+    UI.update(dt);
+    this.saveFlash = Math.max(0, this.saveFlash - dt);
+    if (this.fade) {
+      this.fade.t += dt;
+      if (this.fade.t >= this.fade.dur) {
+        if (this.fade.phase === 'out') { const m = this.fade.mid; this.fade = { t: 0, phase: 'in', dur: 0.25 }; m && m(); }
+        else this.fade = null;
+      }
+    }
+    if (this.state === 'play' || this.state === 'menu') S.playtime += dt;
+    if (this.autosaveCd > 0) this.autosaveCd -= dt;
+    if (this.autosavePending && this.autosaveCd <= 0 && S && this.state === 'play') { this.autosavePending = false; this.autosaveCd = 1; this.saveTo(S.slot, true); this.saveFlash = 1.2; }
+    switch (this.state) {
+      case 'play': {
+        if (UI.cardObj) return;
+        // timed delays / queued events
+        for (const d of this.delays) { d.t -= dt; if (d.t <= 0) { d.done = true; d.fn(); } }
+        this.delays = this.delays.filter(d => !d.done);
+        if (!Dialogue.active && !this.fade && this.whenFreeQ.length) this.whenFreeQ.shift()();
+        if (Dialogue.active) { Dialogue.update(dt); this.updateWorld(dt, true); return; }
+        if (this.scroll) { this.updateScroll(dt); return; }
+        if (this.fade) { this.updateWorld(dt, true); return; }
+        if (Input.pressed('menu') || Input.pressed('inventory')) { UI.openPause(0); return; }
+        if (Input.pressed('map')) { UI.openPause(2); return; }
+        this.updateWorld(dt, false);
+        break;
+      }
+      case 'gameover': this.player.update(dt); this.updateParticles(dt); break;
+    }
+  },
+  updateWorld(dt, frozen) {
+    // puzzle timers
+    for (const k in this.timers) {
+      const before = this.timers[k];
+      this.timers[k] = Math.max(0, before - dt);
+      if (this.timers[k] > 0 && Math.floor(before * 2) !== Math.floor(this.timers[k] * 2)) AudioSys.sfx('tick');
+    }
+    if (this.shakeT > 0) this.shakeT -= dt;
+    const p = this.player;
+    if (!frozen) {
+      p.update(dt);
+      for (const e of this.ents) {
+        if (e === p || e.dead) continue;
+        if (this.map.rooms && !this.inActiveRoom(e) && !(e instanceof Boomerang) && !(e instanceof Companion) && !(e instanceof Pickup && e.carried)) continue;
+        e.update(dt);
+      }
+    } else {
+      for (const e of this.ents) if (!e.dead && (e instanceof NPC || e instanceof Prop || e instanceof Companion)) e.update(dt);
+    }
+    this.ents = this.ents.filter(e => !e.dead);
+    this.updateParticles(dt);
+    if (!frozen && p.state !== 'dead') {
+      const last = this.trail[this.trail.length - 1];
+      if (!last || U.dist(last.x, last.y, p.x, p.y) > 2) { this.trail.push({ x: p.x, y: p.y }); if (this.trail.length > 60) this.trail.shift(); }
+      this.checkWarps();
+      if (this.map.rooms) this.checkRoom();
+      this.discT -= dt;
+      if (this.discT <= 0) { this.discT = 0.25; this.discover(); this.updateMusic(); }
+    }
+    this.updateCamera();
+  },
+  updateParticles(dt) {
+    for (const q of this.particles) { q.life -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+    this.particles = this.particles.filter(q => q.life > 0);
+  },
+  checkWarps() {
+    const p = this.player;
+    const tx = Math.floor(p.x / TILE), ty = Math.floor((p.y - 2) / TILE);
+    for (const w of this.map.warps || []) {
+      if (tx >= w.x && tx < w.x + (w.w || 1) && ty >= w.y && ty < w.y + (w.h || 1)) {
+        if (w.locked) { p.y += 6; Dialogue.start([N(w.locked)]); return; }
+        this.warp(w.to, w.tx * TILE, w.ty * TILE, w.dir);
+        return;
+      }
+    }
+  },
+  checkRoom() {
+    const p = this.player;
+    const r = this.map.roomOf(p.x, p.y - 6);
+    if (r.rx === this.room.rx && r.ry === this.room.ry) return;
+    const dx = r.rx - this.room.rx, dy = r.ry - this.room.ry;
+    this.scroll = { fx: this.cam.x, fy: this.cam.y, tx: r.rx * 320, ty: r.ry * 176, t: 0 };
+    this.room = r;
+    p.x += dx * 24; p.y += dy * 24;
+    this.ents.forEach(e => { if (e instanceof GooBall) e.dead = true; });
+    if (p.boomerang) p.boomerang.finish();
+    if (p.state === 'attack' || p.state === 'charge' || p.state === 'spin' || p.state === 'roll') p.state = 'normal';
+    this.trail = [];
+    this.ents.forEach(e => { if (e instanceof Companion) { e.x = p.x - dx * 12; e.y = p.y - dy * 12; } });
+  },
+  updateScroll(dt) {
+    const s = this.scroll;
+    s.t = Math.min(1, s.t + dt / 0.45);
+    const e = s.t < 0.5 ? 2 * s.t * s.t : 1 - Math.pow(-2 * s.t + 2, 2) / 2;
+    this.cam.x = U.lerp(s.fx, s.tx, e); this.cam.y = U.lerp(s.fy, s.ty, e);
+    if (s.t >= 1) {
+      this.scroll = null;
+      this.markExplored();
+      if (this.map.onRoomEnter) this.map.onRoomEnter(this.room.rx + ',' + this.room.ry);
+      this.updateMusic();
+    }
+  },
+  updateCamera() {
+    if (this.scroll || !this.map) return;
+    if (this.map.rooms) { this.cam.x = this.room.rx * 320; this.cam.y = this.room.ry * 176; return; }
+    const mw = this.map.w * TILE, mh = this.map.h * TILE, p = this.player;
+    let tx = p.x - VW / 2, ty = p.y - 10 - PLAY_H / 2;
+    tx = mw <= VW ? (mw - VW) / 2 : U.clamp(tx, 0, mw - VW);
+    ty = mh <= PLAY_H ? (mh - PLAY_H) / 2 : U.clamp(ty, 0, mh - PLAY_H);
+    this.cam.x = tx; this.cam.y = ty;
+    this.markExplored();
+  },
+  discover() {
+    for (const l of this.map.landmarks || []) {
+      const k = this.mapId + ':' + l.id;
+      if (S.discovered[k]) continue;
+      if (U.dist(this.player.x, this.player.y, l.x * TILE, l.y * TILE) < 7 * TILE) {
+        S.discovered[k] = true;
+        if (l.icon === 'dungeon' || l.id === 'obelisk' || l.id === 'gate') UI.toast('Discovered: ' + l.label, 'obj');
+      }
+    }
+  },
+
+  // ------------------------------------------------------------------ render
+  render() {
+    const ctx = this.ctx;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH);
+    if (this.state === 'title') { UI.drawTitle(ctx); this.drawFade(ctx); return; }
+    if (!this.map) return;
+    ctx.save();
+    ctx.translate(0, HUD_H);
+    ctx.beginPath(); ctx.rect(0, 0, VW, PLAY_H); ctx.clip();
+    let cx = Math.round(this.cam.x), cy = Math.round(this.cam.y);
+    if (this.shakeT > 0 && this.settings.shake) { cx += Math.round(U.rnd(-this.shakeM, this.shakeM)); cy += Math.round(U.rnd(-this.shakeM, this.shakeM)); }
+    ctx.drawImage(this.map.baked, -cx, -cy);
+    Tiles.drawAnimated(ctx, this.map, cx, cy, this.time);
+    const vis = e => e.x > cx - 64 && e.x < cx + VW + 64 && e.y > cy - 32 && e.y < cy + PLAY_H + 80;
+    for (const e of this.ents) if (e.layer === 0 && vis(e)) e.draw(ctx, cx, cy);
+    const mid = this.ents.filter(e => e.layer === 1 && vis(e)).sort((a, b) => a.sortY - b.sortY);
+    for (const e of mid) e.draw(ctx, cx, cy);
+    for (const e of this.ents) if (e.layer === 2 && vis(e)) e.draw(ctx, cx, cy);
+    for (const q of this.particles) {
+      ctx.globalAlpha = U.clamp(q.life / q.max * 1.5, 0, 1);
+      ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), q.s, q.s);
+    }
+    ctx.globalAlpha = 1;
+    if (this.map.dark) this.drawDark(ctx, cx, cy);
+    if (this.vision) this.drawVision(ctx);
+    // timed-gate countdown
+    for (const k in this.timers) if (this.timers[k] > 0) { Font.draw(ctx, Math.ceil(this.timers[k]) + '', VW / 2, 6, '#ffd84a', { align: 'center', scale: 2, shadow: true }); break; }
+    ctx.restore();
+    UI.drawHUD(ctx);
+    if (this.state === 'play' && !Dialogue.active) UI.drawMinimap(ctx);
+    UI.drawBossBar(ctx);
+    if (this.state !== 'menu') { UI.drawBanner(ctx); UI.drawToasts(ctx); }
+    Dialogue.draw(ctx);
+    if (this.state === 'menu') UI.drawPause(ctx);
+    if (this.state === 'gameover' && this.player.deathT > 1.6) UI.drawGameOver(ctx);
+    UI.drawCard(ctx);
+    this.drawFade(ctx);
+  },
+  drawFade(ctx) {
+    if (!this.fade) return;
+    const a = this.fade.phase === 'out' ? this.fade.t / this.fade.dur : 1 - this.fade.t / this.fade.dur;
+    ctx.fillStyle = 'rgba(0,0,0,' + U.clamp(a, 0, 1) + ')'; ctx.fillRect(0, 0, VW, VH);
+  },
+  drawDark(ctx, cx, cy) {
+    const d = this.darkX;
+    d.globalCompositeOperation = 'source-over';
+    d.clearRect(0, 0, VW, PLAY_H);
+    d.fillStyle = 'rgba(8,2,20,' + this.map.dark + ')'; d.fillRect(0, 0, VW, PLAY_H);
+    d.globalCompositeOperation = 'destination-out';
+    const light = (x, y, r) => { const g = d.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = g; d.fillRect(x - r, y - r, r * 2, r * 2); };
+    light(this.player.x - cx, this.player.y - 8 - cy, 78);
+    for (const a of this.map.anim) if (a.ch === '+') { const x = a.tx * TILE + 8 - cx, y = a.ty * TILE + 8 - cy; if (x > -60 && x < VW + 60 && y > -60 && y < PLAY_H + 60) light(x, y, 52 + Math.sin(this.time * 9 + a.tx) * 3); }
+    for (const e of this.ents) if (e instanceof Crystal || (e instanceof Prop && e.kind === 'rift') || e instanceof Boomerang) light(e.x - cx, e.y - 8 - cy, 26);
+    ctx.drawImage(this.darkC, 0, 0);
+  },
+  drawVision(ctx) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#b070ff'; ctx.fillRect(0, 0, VW, PLAY_H);
+    ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgba(80,10,90,0.5)'; ctx.fillRect(0, 0, VW, PLAY_H);
+    ctx.restore();
+    for (let i = 0; i < 40; i++) {
+      const x = (U.hash(i, 9) * VW + this.time * 12 * (i % 3 + 1)) % VW, y = (U.hash(i, 5) * PLAY_H - this.time * 20 * (i % 2 + 1) + PLAY_H * 10) % PLAY_H;
+      ctx.fillStyle = i % 3 ? '#40e0d0' : '#ffffff'; ctx.fillRect(x | 0, y | 0, 1, 2);
+    }
+    for (let y = 0; y < PLAY_H; y += 4) { const o = Math.sin(y * 0.1 + this.time * 4) * 2; ctx.fillStyle = 'rgba(255,200,255,0.05)'; ctx.fillRect(o, y, VW, 1); }
+  },
+  onDialogueEnd() {},
+};

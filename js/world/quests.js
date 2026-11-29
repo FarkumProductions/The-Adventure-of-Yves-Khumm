@@ -1,0 +1,153 @@
+'use strict';
+/* =========================================================================
+   ITEMS, QUESTS & ACHIEVEMENTS (data + quest-state API)
+   `S` is the live save state (set by Game).
+   ========================================================================= */
+let S = null;
+
+const ITEMS = {
+  // ---- equipment (Q-slot usable where noted) ----
+  sword:     { name: 'Farkum Blade', icon: 'sword', type: 'equip', desc: 'A curtain rod Girtha sharpened "out of spite." {ATK} to swing, hold and release to spin.' },
+  boomerang: { name: 'Gulep Boomerang', icon: 'boomerang', type: 'equip', usable: true, desc: 'A purple boomerang that always comes back. Stuns foes, hits distant switches, fetches items. {ITEM} to throw.' },
+  hammer:    { name: 'Industrial Hammer', icon: 'hammer', type: 'equip', future: true, desc: 'Breaks cracked walls and armour.' },
+  lantern:   { name: 'Gulep Lantern', icon: 'lantern', type: 'equip', future: true, desc: 'Reveals what is hidden.' },
+  grapple:   { name: 'Grappling Device', icon: 'grapple', type: 'equip', future: true, desc: 'Crosses gaps.' },
+  flame:     { name: 'Flame Projector', icon: 'flame', type: 'equip', future: true, desc: 'Burns obstacles.' },
+  boots:     { name: 'Ancient Boots', icon: 'boots', type: 'equip', future: true, desc: 'Swift feet, sure footing.' },
+  shifter:   { name: 'Dimension Shifter', icon: 'shifter', type: 'equip', future: true, desc: 'Shifts between worlds.' },
+  // ---- consumables ----
+  tonic:     { name: 'Gulep Tonic', icon: 'tonic', type: 'consumable', usable: true, heal: 4, desc: 'Fizzy, purple, faintly humming. Restores 2 hearts. Equip it and press {ITEM} to drink.' },
+  stew:      { name: 'Hearty Stew', icon: 'stew', type: 'consumable', usable: true, heal: 99, desc: 'Wendel\'s stew. Restores all hearts. Contains "meat."' },
+  // ---- collectibles ----
+  goo:       { name: 'Gulep Goo', icon: 'goo', type: 'collectible', desc: 'A sample of warm purple goo. Dr. Quill wants these.' },
+  fragment:  { name: 'Gulep Fragment', icon: 'fragment', type: 'collectible', desc: 'A crystal shard that vibrates when you look away from it.' },
+  heartpiece:{ name: 'Piece of Heart', icon: 'heartpiece', type: 'collectible', desc: 'Collect 4 to gain a heart container.' },
+  heart_container: { name: 'Heart Container', icon: 'heart_container', type: 'collectible', desc: 'Your maximum health increases by one heart.' },
+  key:       { name: 'Small Key', icon: 'key', type: 'key', desc: 'Opens one locked door in this place.' },
+  // ---- quest items ----
+  ball:      { name: 'Pip\'s Ball', icon: 'ball', type: 'quest', desc: 'Red, bouncy, slightly chewed.' },
+  letter:    { name: 'Sealed Letter', icon: 'letter', type: 'quest', desc: 'For Old Mabel. It smells of lavender and secrets.' },
+  shanty:    { name: 'Shanty Page', icon: 'shanty', type: 'quest', desc: 'The lost final verse of the Dirty Deckhand\'s shanty. It is extremely rude.' },
+  jacket:    { name: 'Polyester Jacket', icon: 'jacket', type: 'cosmetic', desc: 'Synthetic. Shiny. Inspired by the legend of Polyester Badman. Toggle it in the Items menu.' },
+  book:      { name: 'Black Book', icon: 'book', type: 'quest', desc: 'It belongs to whoever owns it.' },
+};
+const EQUIP_ORDER = ['sword', 'boomerang', 'hammer', 'lantern', 'grapple', 'flame', 'boots', 'shifter'];
+
+const QUESTS = {
+  // ---------------- MAIN ----------------
+  m1: { type: 'main', name: 'A Strange Morning', giver: 'Girtha Khumm',
+    desc: 'Girtha woke you with bad news: people are vanishing and Gulep goo is turning up all over Khummtown.',
+    objectives: [{ id: 'mayor', text: 'Speak to Mayor Garnet in the Town Square' }],
+    rewardText: '20 Farkles', reward: () => Game.give('farkles', 20) },
+  m2: { type: 'main', name: 'The Murmuring Cave', giver: 'Mayor Garnet',
+    desc: 'David Netanyahu marched into Murmur Cave to "investigate personally" and never came back.',
+    objectives: [
+      { id: 'cave', text: 'Find Murmur Cave beyond the Whispering Woods (north-west)' },
+      { id: 'deeper', text: 'Solve the cave\'s puzzles and find a way deeper' },
+      { id: 'treasure', text: 'Claim the treasure guarded in the west chamber' },
+      { id: 'rescue', text: 'Rescue David from whatever is down there' }],
+    rewardText: 'Heart Container', reward: () => {} },
+  m3: { type: 'main', name: 'Safe and Sound?', giver: 'David Netanyahu',
+    desc: 'David is free, damp and deeply shaken. Get him back to Girtha\'s workshop in town.',
+    objectives: [{ id: 'escort', text: 'Escort David to Girtha\'s Workshop' }],
+    rewardText: '50 Farkles', reward: () => Game.give('farkles', 50) },
+  m4: { type: 'main', name: 'The Road East', giver: 'Girtha Khumm',
+    desc: 'The tear in the cave proves another world is bleeding into ours. The trail leads east, toward the Industrial District.',
+    objectives: [
+      { id: 'guard', text: 'Ask Guard Brunt about the East Road' },
+      { id: 'east', text: 'Reach the Industrial District (Chapter 2)' }],
+    rewardText: '???', reward: () => {} },
+  // ---------------- SIDE ----------------
+  s_ball: { type: 'side', name: 'Pip\'s Lost Ball', giver: 'Pip',
+    desc: 'Pip kicked his ball into the Whispering Woods and is too scared of "the purple jellies" to fetch it.',
+    objectives: [{ id: 'find', text: 'Find Pip\'s ball in the Whispering Woods' }, { id: 'return', text: 'Return the ball to Pip' }],
+    rewardText: '20 Farkles', reward: () => Game.give('farkles', 20) },
+  s_goo: { type: 'side', name: 'Goo for Science', giver: 'Dr. Fennimore Quill',
+    desc: 'Dr. Quill needs samples of Gulep Goo. Gulep slimes sometimes leave goo behind when defeated.',
+    objectives: [{ id: 'collect', text: 'Collect Gulep Goo', need: 3, count: () => S.inv.goo || 0 }, { id: 'deliver', text: 'Bring the samples to Dr. Quill\'s Lab' }],
+    rewardText: 'Piece of Heart', reward: () => {} },
+  s_letter: { type: 'side', name: 'Special Delivery', giver: 'Postman Duggan',
+    desc: 'Duggan\'s back "went Gulep" and he can\'t finish his route. One letter remains: for Old Mabel.',
+    objectives: [{ id: 'deliver', text: 'Deliver the sealed letter to Old Mabel' }],
+    rewardText: '15 Farkles', reward: () => Game.give('farkles', 15) },
+  s_frag: { type: 'side', name: 'Fragments of Something', giver: 'Collector Tibbs',
+    desc: 'Tibbs has heard of strange crystal shards around town and will pay for three of them. They might be hidden in bushes... or worse.',
+    objectives: [{ id: 'collect', text: 'Find Gulep Fragments', need: 3, count: () => (S.inv.fragment || 0) + (S.flags.fragsGiven || 0) }, { id: 'deliver', text: 'Bring the fragments to Tibbs' }],
+    rewardText: 'Piece of Heart + 30 Farkles', reward: () => Game.give('farkles', 30) },
+  s_shanty: { type: 'side', name: 'The Missing Verse', giver: 'The Dirty Deckhand',
+    desc: 'The Dirty Deckhand lost the final verse of his shanty "somewhere damp and echoey." Probably Murmur Cave.',
+    objectives: [{ id: 'find', text: 'Find the Shanty Page' }, { id: 'return', text: 'Return it to the Dirty Deckhand' }],
+    rewardText: '40 Farkles + Achievement', reward: () => { Game.give('farkles', 40); Game.achieve('deckhand'); } },
+  s_melody: { type: 'side', name: 'A Song Half-Remembered', giver: 'Hooded Stranger',
+    desc: 'The hooded stranger hums a melody they cannot finish. They say it is called "Zue Hua Piao Piao."',
+    objectives: [{ id: 'hear', text: 'Find somewhere that plays the full melody' }, { id: 'tell', text: 'Hum it back to the Hooded Stranger' }],
+    rewardText: '50 Farkles', reward: () => Game.give('farkles', 50) },
+  s_badman: { type: 'side', name: 'Polyester Sightings', giver: 'Glenda',
+    desc: 'Glenda is Khummtown\'s biggest Polyester Badman fan. She wants to see someone dress the part.',
+    objectives: [{ id: 'jacket', text: 'Get a Polyester Jacket (Wendel\'s shop)' }, { id: 'show', text: 'Wear it and show Glenda' }],
+    rewardText: '25 Farkles + Achievement', reward: () => { Game.give('farkles', 25); Game.achieve('polyester'); } },
+};
+
+const ACHIEVEMENTS = {
+  first_goo:  { name: 'Gulep Curious', desc: 'Collect your first Gulep Goo.' },
+  miniboss1:  { name: 'Shell Shocked', desc: 'Defeat the Thornbug Knight.' },
+  boss1:      { name: 'Mound Breaker', desc: 'Defeat Glumbo, the Gulep Mound.' },
+  deckhand:   { name: 'Dirty Deckhand', desc: 'Restore the Dirty Deckhand\'s missing verse.' },
+  polyester:  { name: 'Synthetic Style', desc: 'Show off a Polyester Jacket.' },
+  tv:         { name: 'Rewatchable', desc: 'Watch the Farkum Productions video five times.', hidden: true },
+  bushes:     { name: 'Hedge Fund', desc: 'Cut 50 bushes.', hidden: true },
+  hearts:     { name: 'Wholehearted', desc: 'Complete a heart from four pieces.' },
+  unique:     { name: 'The Unique One', desc: 'All things are nothing to me.', secret: true }, // never listed until earned
+};
+
+const Quests = {
+  get: id => S.quests[id],
+  has: id => !!S.quests[id],
+  active: id => !!S.quests[id] && S.quests[id].status === 'active',
+  done: id => !!S.quests[id] && S.quests[id].status === 'done',
+  start(id) {
+    if (S.quests[id]) return;
+    S.quests[id] = { status: 'active', obj: {}, t: Date.now() };
+    UI.toast((QUESTS[id].type === 'main' ? 'Main Quest: ' : 'Side Quest: ') + QUESTS[id].name, 'quest');
+    AudioSys.sfx('menuSelect');
+    Game.autosave();
+  },
+  obj(id, o) {
+    const q = S.quests[id];
+    if (!q || q.status !== 'active' || q.obj[o]) return;
+    q.obj[o] = true;
+    UI.toast('Objective complete!', 'obj');
+    Game.autosave();
+  },
+  objDone: (id, o) => !!(S.quests[id] && S.quests[id].obj[o]),
+  complete(id) {
+    const q = S.quests[id];
+    if (!q || q.status === 'done') return;
+    QUESTS[id].objectives.forEach(o => { q.obj[o.id] = true; });
+    q.status = 'done';
+    QUESTS[id].reward();
+    UI.toast('Quest Complete: ' + QUESTS[id].name, 'done');
+    AudioSys.jingle('puzzle');
+    Game.autosave();
+  },
+  // first unfinished objective (for HUD / journal)
+  current(id) {
+    const q = S.quests[id], d = QUESTS[id];
+    if (!q) return null;
+    for (const o of d.objectives) {
+      if (q.obj[o.id]) continue;
+      if (o.need) {
+        const c = Math.min(o.count(), o.need);
+        if (c >= o.need && q.status === 'active') { q.obj[o.id] = true; continue; }
+        return o.text + ' (' + c + '/' + o.need + ')';
+      }
+      return o.text;
+    }
+    return q.status === 'done' ? 'Completed' : '';
+  },
+  list(type) { return Object.keys(QUESTS).filter(id => S.quests[id] && QUESTS[id].type === type); },
+  trackedMain() {
+    const ids = Object.keys(QUESTS).filter(id => QUESTS[id].type === 'main' && this.active(id));
+    return ids[ids.length - 1] || null;
+  },
+};

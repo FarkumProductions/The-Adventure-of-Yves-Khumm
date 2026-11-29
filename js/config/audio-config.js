@@ -1,0 +1,60 @@
+'use strict';
+/* =========================================================================
+   >>> MUSIC & SOUND CONFIGURATION — EDIT THIS FILE TO ADD REAL TRACKS <<<
+
+   Every music "slot" below is played by the game at a specific moment.
+   By default each slot uses an original chiptune generated in code
+   (see js/config/tracks.js). To use a real audio file instead, put the
+   file in the /music folder and set `file`, e.g.:
+
+       town: { file: 'music/khummtown_theme.mp3', synth: 'town' },
+
+   Supported: anything your browser can play (mp3, ogg, wav, m4a).
+   `volume` (0..1) scales that one track. Files loop automatically
+   unless `loop: false`.
+
+   FARKUM PRODUCTIONS SIGNATURE SLOTS
+   ----------------------------------
+   dirty_deckhand          -> plays at the Khumm Pond docks (near the Deckhand)
+   polyester_badman        -> reserved for the Polyester Fortress / Badman fights
+   gas_station_incantation -> reserved for the Gas Station region
+   zue_hua_piao_piao       -> the music box in Yves's house
+   ========================================================================= */
+const MUSIC_CONFIG = {
+  title:        { file: null, synth: 'title',   volume: 1 },
+  house:        { file: null, synth: 'house',   volume: 1 },
+  town:         { file: null, synth: 'town',    volume: 1 },
+  overworld:    { file: null, synth: 'forest',  volume: 1 },
+  dungeon:      { file: null, synth: 'cave',    volume: 1 },
+  boss:         { file: null, synth: 'boss',    volume: 1 },
+  miniboss:     { file: null, synth: 'boss',    volume: 1 },
+  gulep:        { file: null, synth: 'gulep',   volume: 1 },
+  shop:         { file: null, synth: 'house',   volume: 1 },
+  secret:       { file: null, synth: null,      volume: 1 }, // silence
+
+  // ---- Farkum Productions slots ----
+  dirty_deckhand:          { file: null, synth: 'deckhand',  volume: 1 },
+  polyester_badman:        { file: null, synth: 'badman',    volume: 1 },
+  gas_station_incantation: { file: null, synth: 'gasstation', volume: 1 },
+  zue_hua_piao_piao:       { file: null, synth: 'zuehua',    volume: 1 },
+};
+
+/* Short non-looping jingles (synth names from tracks.js, or a file). */
+const JINGLE_CONFIG = {
+  item:     { file: null, synth: 'j_item' },
+  victory:  { file: null, synth: 'j_victory' },
+  secret:   { file: null, synth: 'j_secret' },
+  puzzle:   { file: null, synth: 'j_puzzle' },
+  gameover: { file: null, synth: 'j_gameover' },
+  heart:    { file: null, synth: 'j_heart' },
+};
+
+/* Sound effects: set a file path to override the synthesized sound.
+   e.g.  swing: 'sfx/swing.wav'                                          */
+const SFX_CONFIG = {
+  swing: null, hit: null, enemyDie: null, hurt: null, coin: null, heart: null,
+  chest: null, door: null, push: null, switch: null, key: null, text: null,
+  menuMove: null, menuSelect: null, menuBack: null, boomerang: null, clank: null,
+  roll: null, charge: null, spin: null, splash: null, bush: null, roar: null,
+  slam: null, error: null, save: null, unlock: null, spit: null, tick: null, pickup: null,
+};

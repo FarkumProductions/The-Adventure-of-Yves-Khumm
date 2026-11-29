@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#08040f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>The Adventures of Yves Khumm — Farkum Productions</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <noscript>The Adventures of Yves Khumm needs JavaScript enabled.</noscript>
+  <canvas id="game" width="320" height="192" tabindex="0"></canvas>
+
+  <!-- Mobile controls (shown automatically on touch devices; toggle in Settings) -->
+  <div id="touch">
+    <div id="joyzone"><div id="joybase"><div id="joyknob"></div></div></div>
+    <div id="btns">
+      <button class="b big atk" data-action="attack" aria-label="Attack">ATK</button>
+      <button class="b mid talk" data-action="interact" aria-label="Talk / Interact">TALK</button>
+      <button class="b sm roll" data-action="dodge" aria-label="Dodge roll">ROLL</button>
+      <button class="b sm item" data-action="item" aria-label="Use item">ITEM</button>
+    </div>
+    <button class="b" id="menubtn" data-action="menu" aria-label="Menu">MENU</button>
+  </div>
+
+  <!-- Core engine -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/font.js"></script>
+  <script src="js/core/input.js"></script>
+  <!-- Audio: edit js/config/audio-config.js to plug in real Farkum Productions tracks -->
+  <script src="js/config/audio-config.js"></script>
+  <script src="js/config/tracks.js"></script>
+  <script src="js/core/audio.js"></script>
+  <!-- Graphics -->
+  <script src="js/gfx/sprites.js"></script>
+  <script src="js/gfx/tiles.js"></script>
+  <!-- World data -->
+  <script src="js/world/quests.js"></script>
+  <script src="js/world/maps.js"></script>
+  <script src="js/world/npcs.js"></script>
+  <!-- Game systems -->
+  <script src="js/game/entities.js"></script>
+  <script src="js/game/dialogue.js"></script>
+  <script src="js/game/save.js"></script>
+  <script src="js/game/ui.js"></script>
+  <script src="js/game/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
