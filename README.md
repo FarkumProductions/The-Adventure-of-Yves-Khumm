@@ -18,7 +18,7 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 | Pause menu | Esc | MENU |
 | Items / Map | Tab / M | MENU |
 
-## What's in this build (Chapters 1–3 + the Gulep Dimension)
+## What's in this build (Chapters 1–4 + the Gulep Dimension)
 - Title screen (New Game, Continue, Load Game, Settings, Credits), 3 save slots with backups, autosave + manual save.
 - Yves's house, Khummtown (town square, shop, workshop, lab, residential streets, farm, pond, Whispering Woods), Murmur Cave dungeon.
 - Real-time combat: sword, charged spin attack, dodge roll, Gulep Boomerang, hearts, knockback, i-frames.
@@ -51,6 +51,13 @@ Open `index.html` in any modern browser (desktop or mobile). No build step, no s
 - Miniboss **The Night Clerk**: decoys everywhere, and only the lantern shows which clerk is real. Boss **The Siphon**: light all four braziers to drive it out of its fuel pool, dodge telegraphed tentacles, and watch it blow out flames in phase 2.
 - Side quests: *Fill 'Er Up* (a car only the lantern can see), *The 4:15* (Veronica, Old Mabel's sister, carried back to Khummtown), *Tumbleweed Roundup*, *Collect 4 For a Prize!* (lantern-revealed cola caps; upgrades tonics). Seven new NPCs.
 
+### Chapter 4: The Gulep Plains
+- Two-world overworld. In the waking world a chasm splits the plains and the temple is rubble. In the dreaming (Gulep) world the chasm is hardened goo you can walk across and the temple stands whole. The P.B. Relay is fenced on one side and open on the other: walk in on the Gulep side, then shift back inside the fence.
+- **The Gulep Temple**: the first dungeon you play in both worlds. Each world seals different doors of the central hall, and Shift Pads inside the dungeon let you swap mid-dungeon.
+- Miniboss **The Twin Wardens**: one guardian exists in each world, and you must defeat both. Dungeon item: the **Grappling Device**. It flies you to grapple posts across pits, and snags items and small creatures.
+- Boss **The Hymn Colossus**: dodge its telegraphed hand slams, then grapple the jewel on its forehead while it glows to drag it down, and strike.
+- Side quests: *The Big Scoop* (David Netanyahu's notebook pages, scattered across both worlds), *The Lamb on the Island* (grapple a lamb), *Glyph Rubbings* (lantern-revealed glyphs). New NPCs include Mr. Tarp of P.B. Logistics.
+
 ## Project layout
 ```
 index.html              entry point
@@ -59,7 +66,7 @@ js/core/                util, bitmap font, input, audio engine
 js/config/              audio-config.js (MUSIC SLOTS), tracks.js (chiptunes)
 js/gfx/                 procedural pixel-art sprites and tiles
 js/world/               maps.js, npcs.js (dialogue), quests.js (items/quests/achievements)
-js/game/                entities (+ -gulep, -industrial, -gasstation), dialogue, save, ui, game
+js/game/                entities (+ -gulep, -industrial, -gasstation, -plains), dialogue, save, ui, game
 js/main.js              boot + loop + responsive layout
 music/ sfx/             put your own audio files here
 ```
@@ -67,7 +74,7 @@ music/ sfx/             put your own audio files here
 ## Adding real Farkum Productions music
 Edit `js/config/audio-config.js`. Every slot defaults to an original chiptune; set `file` to use a recording, e.g.
 `dirty_deckhand: { file: 'music/dirty_deckhand.mp3', synth: 'deckhand', volume: 1 }`.
-Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `gulep_overworld`, and others. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
+Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_hua_piao_piao` (music box), `polyester_badman` (the Warehouse 3 jukebox), and reserved `gas_station_incantation`. Region slots: `town`, `industrial`, `factory`, `sunken`, `plains`, `temple`, `gulep_overworld`, and others. The Gas Station region plays `gas_station_incantation`. Sound effects can be overridden in `SFX_CONFIG`.
 
 ## Expanding
 - New region: write a builder in `js/world/maps.js`, register it in `MAPS`, add a warp to it, set `built: true` in `REGIONS`.
@@ -77,4 +84,4 @@ Slots already wired in: `dirty_deckhand` (pond docks and the hidden pub), `zue_h
 - New enemy/object: add a class in `js/game/entities.js` and register it in `ENEMY_TYPES` / `OBJECT_TYPES`.
 
 ## Roadmap
-Gulep Plains (Gulep Temple and the Grappling Device), Neon District, Polyester Fortress, The Unknown and the remaining dungeons, following the development booklet.
+Neon District (Flame Projector), Polyester Fortress, The Unknown and the remaining dungeons, following the development booklet.

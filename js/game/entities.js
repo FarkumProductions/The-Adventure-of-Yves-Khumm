@@ -84,6 +84,9 @@ class Player extends Ent {
           else this.state = 'normal';
         }
         break;
+      case 'grapple':
+        if (!this.hook || this.hook.dead) { this.hook = null; this.state = 'normal'; }
+        break;
       case 'hammer':
         this.hammerT += dt;
         if (!this.hammerDone && this.hammerT >= 0.17) { this.hammerDone = true; Game.hammerStrike(this.swordBox(), this); }
@@ -151,6 +154,7 @@ class Player extends Ent {
       AudioSys.sfx(Game.lanternOn ? 'heart' : 'menuBack'); if (Game.lanternOn) Game.sparkle(this.x, this.y - 12, '#80f0e0');
       return;
     }
+    if (it === 'grapple') { if (this.hook) return; this.hook = new Hook(this); Game.add(this.hook); this.state = 'grapple'; return; }
     if (it === 'hammer') { this.state = 'hammer'; this.hammerT = 0; this.hammerDone = false; AudioSys.sfx('swing'); return; }
     if (it === 'boomerang') {
       if (this.boomerang) return;
@@ -195,6 +199,7 @@ class Player extends Ent {
     if (this.invuln > 0 || this.state === 'roll' || this.state === 'dead' || this.state === 'hold' || Game.cutscene) return false;
     S.hp = Math.max(0, S.hp - dmg);
     this.invuln = 1.1;
+    if (this.hook) { this.hook.dead = true; this.hook = null; }
     const ang = Math.atan2(this.y - 6 - sy, this.x - sx);
     this.kb = { x: Math.cos(ang) * 170, y: Math.sin(ang) * 170, t: 0.16 };
     this.state = 'hurt';
@@ -219,7 +224,7 @@ class Player extends Ent {
     }
     if (this.invuln > 0 && this.state !== 'hurt' && Math.floor(this.invuln * 18) % 2 === 0) return;
     const st = this.state;
-    const swinging = st === 'attack' || st === 'charge' || st === 'spin' || st === 'hammer';
+    const swinging = st === 'attack' || st === 'charge' || st === 'spin' || st === 'hammer' || st === 'grapple';
     const pose = swinging ? 'attack' : st === 'hold' ? 'hold' : st === 'hurt' ? 'hurt' : this.interactT > 0 ? 'interact' : 'stand';
     let spr = Sprites.humanoid(this.look, this.dir, this.frame, pose, this.blinkT < 0 && pose === 'stand');
     if (st === 'hurt') spr = Sprites.tint(spr, '#ff5060', this.look.id + this.dir + pose + this.frame);

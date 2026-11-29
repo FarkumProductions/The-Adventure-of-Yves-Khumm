@@ -451,6 +451,13 @@ const Sprites = (() => {
           for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.rect(8 + Math.round(Math.cos(a) * 7) - 1, 8 + Math.round(Math.sin(a) * 7) - 1, 2, 2, '#c8a040'); }
           b.set(6, 5, '#f0d880'); b.rect(7, 7, 2, 2, null); b.clear(7, 7); b.clear(8, 7); b.clear(7, 8); b.clear(8, 8);
           break;
+        case 'page':
+          b.rect(3, 2, 10, 12, '#f0ece0'); b.rect(3, 2, 10, 1, '#c8c0a8'); for (let i = 0; i < 4; i++) b.rect(5, 5 + i * 2, 6 - (i % 2) * 2, 1, '#3a5aa0'); b.rect(10, 11, 2, 2, '#c03030'); b.set(12, 3, '#c8c0a8');
+          break;
+        case 'lamb':
+          b.circle(8, 9, 5, '#f0e8ff'); b.circle(6, 7, 2, '#ffffff'); b.circle(11, 8, 2, '#e4d8ff'); b.rect(11, 9, 4, 3, '#3a2a3a'); b.set(13, 10, '#c070ff');
+          b.rect(5, 13, 1, 2, '#3a2a3a'); b.rect(10, 13, 1, 2, '#3a2a3a');
+          break;
         case 'cap':
           b.circle(8, 8, 6, '#c03a30'); b.circle(8, 8, 4, '#e8e0c8'); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; b.set(8 + Math.round(Math.cos(a) * 7), 8 + Math.round(Math.sin(a) * 7), '#a02a20'); }
           b.rect(6, 6, 4, 1, '#9a4ad0'); b.rect(6, 8, 4, 1, '#9a4ad0'); b.rect(6, 10, 4, 1, '#9a4ad0');
@@ -473,6 +480,13 @@ const Sprites = (() => {
           b.rect(3, 4, 10, 11, '#c8e8f0'); b.rect(4, 5, 8, 9, name === 'seam' ? '#2a1040' : '#e8f8ff');
           if (name === 'seam') { b.line(8, 5, 7, 8, '#c070ff'); b.line(7, 8, 9, 11, '#40e0d0'); b.line(9, 11, 8, 13, '#c070ff'); b.set(6, 6, '#ffffff'); }
           else b.rect(5, 5, 1, 6, '#ffffff');
+          break;
+        case 'page':
+          b.rect(3, 2, 10, 12, '#f0ece0'); b.rect(3, 2, 10, 1, '#c8c0a8'); for (let i = 0; i < 4; i++) b.rect(5, 5 + i * 2, 6 - (i % 2) * 2, 1, '#3a5aa0'); b.rect(10, 11, 2, 2, '#c03030'); b.set(12, 3, '#c8c0a8');
+          break;
+        case 'lamb':
+          b.circle(8, 9, 5, '#f0e8ff'); b.circle(6, 7, 2, '#ffffff'); b.circle(11, 8, 2, '#e4d8ff'); b.rect(11, 9, 4, 3, '#3a2a3a'); b.set(13, 10, '#c070ff');
+          b.rect(5, 13, 1, 2, '#3a2a3a'); b.rect(10, 13, 1, 2, '#3a2a3a');
           break;
         case 'cap':
           b.rect(3, 6, 10, 5, '#3060c0'); b.rect(2, 10, 13, 2, '#2040a0'); b.rect(5, 7, 3, 2, '#6090f0');

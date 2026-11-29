@@ -703,6 +703,7 @@ function buildGasStation() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 45 || y > 31) g[y][x] = 'C';
   B.rect(g, 0, 16, 2, 2, '=');
   B.rect(g, 2, 16, 17, 2, '=');                     // the long road in
+  B.rect(g, 23, 0, 2, 12, '=');                     // tanker tracks north
   B.rect(g, 18, 12, 17, 10, '=');                   // forecourt
   // junkyard
   B.rect(g, 30, 23, 15, 1, 'F'); B.rect(g, 30, 23, 1, 8, 'F'); B.rect(g, 44, 23, 1, 8, 'F'); g[23][32] = '.';
@@ -724,6 +725,7 @@ function buildGasStation() {
     rows: B.rows(g), buildings,
     warps: [
       { x: 0, y: 16, h: 2, to: 'industrial', tx: 57, ty: 24.6, dir: 'left' },
+      S.flags.chapter3 ? { x: 23, y: 0, w: 2, to: 'plains', tx: 28, ty: 37.6, dir: 'up' } : { x: 23, y: 0, w: 2, locked: 'Fresh tanker tracks lead north, but a rockslide blocks the canyon. Orvel says it clears "when the station stops humming."' },
       { x: 33, y: 11, to: 'gasstore', tx: 10, ty: 9.6, dir: 'up' },
       { x: 40, y: 17, locked: 'The car wash is closed. A sign: "BRUSHES HAVE GONE FERAL. DO NOT ENTER."' },
       ...(S.flags.basementOpen ? [{ x: 23, y: 17, to: 'sunken', tx: 30, ty: 31, dir: 'up' }] : []),
@@ -873,6 +875,215 @@ function buildSunken() {
   };
 }
 MAPS.gasstation = buildGasStation;
+MAPS.plains = buildPlains;
+MAPS.relay = buildRelay;
+MAPS.temple = buildTemple;
+GULEP_MAPS.plains = true;
+GULEP_MAPS.temple = true;
 MAPS.gasstore = buildGasStore;
 MAPS.sunken = buildSunken;
 REGIONS.find(r => r.id === 'gasstation').built = true;
+REGIONS.find(r => r.id === 'plains').built = true;
+
+
+// ===========================================================================
+// CHAPTER 4 — THE GULEP PLAINS (overworld, 56x40, two worlds)
+//   Waking world: a deep chasm splits the plains; the temple is a ruin; the
+//   P.B. Relay is fenced in. Dreaming (Gulep) world: the chasm is hardened
+//   goo you can walk on; the temple stands whole; the fence is gone.
+// ===========================================================================
+function buildPlains(world) {
+  const W = 56, H = 40, B = MapBuild, gulep = world === 'gulep';
+  const g = B.grid(W, H, '.');
+  const R = U.rng(808);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R() < 0.08) g[y][x] = ',';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < 2 || y < 2 || x > 53 || y > 37) g[y][x] = 'T';
+  B.rect(g, 27, 20, 2, 20, '=');                             // tanker road from the south
+  B.rect(g, 27, 11, 2, 6, '=');                              // and on toward the temple
+  B.rect(g, 29, 31, 11, 2, '=');                             // spur to the relay
+  B.rect(g, 2, 17, 52, 3, gulep ? 'G' : '3');                // THE CHASM
+  // standing stones (west)
+  [[8, 26], [12, 26], [7, 29], [13, 29], [8, 32], [12, 32]].forEach(([x, y]) => g[y][x] = '#');
+  // shepherd's pond with an island
+  B.rect(g, 15, 24, 6, 5, '~'); g[26][18] = '.';
+  if (gulep) for (let y = 24; y <= 28; y++) for (let x = 15; x <= 20; x++) if (g[y][x] === '~') g[y][x] = 'Z';
+  // purple trees
+  [[5, 6], [9, 4], [15, 8], [43, 6], [48, 10], [40, 13], [6, 12], [17, 13], [36, 36], [22, 33], [4, 22], [49, 21]].forEach(([x, y]) => g[y][x] = 'T');
+  [[33, 26], [21, 29], [6, 35], [45, 15], [10, 9]].forEach(([x, y]) => g[y][x] = 'r');
+  // temple site
+  if (gulep) {
+    [[20, 6], [35, 6], [20, 9], [35, 9]].forEach(([x, y]) => g[y][x] = 'V');
+  } else {
+    [[22, 4], [23, 4], [26, 4], [29, 4], [32, 4], [33, 4], [22, 5], [33, 5], [22, 8], [33, 8], [23, 10], [32, 10], [24, 7], [31, 7]].forEach(([x, y]) => g[y][x] = '#');
+    [[25, 6], [30, 8], [27, 5]].forEach(([x, y]) => g[y][x] = 'r');
+  }
+  // P.B. Relay compound (waking world only)
+  if (!gulep) {
+    B.rect(g, 38, 24, 15, 1, 'F'); B.rect(g, 38, 34, 15, 1, 'F'); B.rect(g, 38, 24, 1, 11, 'F'); B.rect(g, 52, 24, 1, 11, 'F');
+    g[31][38] = S.flags.relayGate ? '=' : 'g'; g[32][38] = S.flags.relayGate ? '=' : 'g';
+    B.rect(g, 40, 32, 12, 1, 'p');
+  } else {
+    [[41, 26], [47, 30], [44, 33]].forEach(([x, y]) => g[y][x] = 'Z');
+  }
+  const PADS = [[25, 22], [25, 14], [44, 21]];
+  PADS.forEach(([x, y]) => { g[y][x] = '.'; });
+  const buildings = gulep
+    ? [{ x: 22, y: 3, w: 12, h: 8, door: 6, roof: '#5a3a8a', wall: '#9a8a7a', windows: [2, 9], sign: 'TEMPLE' }]
+    : [{ x: 42, y: 25, w: 7, h: 5, door: 3, roof: '#8a3ab0', wall: '#d8d8e0', windows: [1, 5], sign: 'P.B. RELAY', signColor: '#40e0d0' }];
+  buildings.forEach(b => { B.rect(g, b.x, b.y, b.w, b.h, 'B'); g[b.y + b.h - 1][b.x + b.door] = 'D'; });
+  const pads = PADS.map(([x, y]) => ({ type: 'shiftpad', x, y, cond: () => !!S.items.shifter }));
+  const F = () => S.flags;
+  const def = {
+    id: 'plains', name: gulep ? 'Dreaming Plains' : 'The Gulep Plains', subtitle: 'The ground here hums underfoot', region: 'plains', type: 'overworld', theme: 'plains', world,
+    music: gulep ? 'gulep_overworld' : 'plains', outside: 'T',
+    rows: B.rows(g), buildings,
+    warps: [
+      { x: 27, y: 39, w: 2, to: 'gasstation', tx: 24, ty: 1.6, dir: 'down' },
+      ...(gulep ? [{ x: 28, y: 10, to: 'temple', tx: 30, ty: 31, dir: 'up' }] : [{ x: 45, y: 29, to: 'relay', tx: 10, ty: 9.6, dir: 'up' }]),
+    ],
+    objects: [
+      ...pads,
+      { type: 'sign', x: 26, y: 35, text: gulep ? 'THE DREAMING PLAINS\nThe chasm here is full. Something filled it.' : 'THE GULEP PLAINS\nWARNING: CHASM AHEAD. The bridge washed away in a "goo event."' },
+      { type: 'sign', x: 29, y: 21, text: 'The chasm drops into total darkness. A cold, purple wind rises out of it.\nOn the far side, the ruins of something enormous.' },
+      ...(gulep ? [
+        { type: 'pickup', id: 'page3', item: 'page', x: 10, y: 29 },
+        { type: 'sign', x: 30, y: 12, text: 'Carved over the temple door: "WHAT SLEEPS IN ONE WORLD WAKES IN THE OTHER."' },
+      ] : [
+        { type: 'lever', id: 'relayGate', x: 40, y: 30, brake: true, msg: 'The relay gate grinds open.' },
+        { type: 'truck', x: 46, y: 31 },
+        { type: 'chest', id: 'stones_chest', x: 10, y: 29, item: 'farkles', n: 80, hidden: true },
+        { type: 'glyph', id: 'g1', x: 8, y: 26, hidden: true, text: 'A glyph glows under the lantern: a circle split in two halves, one solid, one dotted.' },
+        { type: 'glyph', id: 'g2', x: 33, y: 8, hidden: true, text: 'A glyph: a figure standing on a circle, half of it fading into purple.' },
+        { type: 'glyph', id: 'g3', x: 49, y: 21, hidden: true, text: 'A glyph: a hook, a pillar, and a gap between them. Someone liked climbing.' },
+        { type: 'pickup', id: 'lamb', item: 'lamb', x: 18, y: 26, cond: () => Quests.active('s_lamb') && !S.qitems.lamb },
+        { type: 'post', x: 28, y: 15 }, { type: 'post', x: 26, y: 21 },
+      ]),
+    ],
+    enemies: gulep ? [
+      { t: 'wisp', x: 10, y: 10 }, { t: 'wisp', x: 44, y: 9 }, { t: 'echoslime', x: 20, y: 30 }, { t: 'echoslime', x: 35, y: 28 }, { t: 'wisp', x: 46, y: 31 }, { t: 'echoslime', x: 14, y: 14 },
+    ] : [
+      { t: 'slime', x: 22, y: 30 }, { t: 'slime', x: 34, y: 23 }, { t: 'thornbug', x: 10, y: 34 }, { t: 'thornbug', x: 44, y: 14 }, { t: 'bat', x: 16, y: 6 }, { t: 'gearbot', x: 45, y: 33 },
+    ],
+    onLoad() {
+      S.discovered.region_plains = true;
+      if (Quests.active('m11')) { Quests.obj('m11', 'go'); Quests.complete('m11'); }
+      if (Quests.done('m11') && !Quests.has('m12')) Quests.start('m12');
+    },
+    landmarks: gulep ? [
+      { id: 'temple', x: 28, y: 8, label: 'The Gulep Temple', icon: 'dungeon' },
+      { id: 'filled', x: 27, y: 18, label: 'The Filled Chasm', icon: 'star' },
+    ] : [
+      { id: 'chasm', x: 27, y: 18, label: 'The Chasm', icon: 'star' },
+      { id: 'ruins', x: 28, y: 7, label: 'Temple Ruins', icon: 'star' },
+      { id: 'relay', x: 45, y: 28, label: 'P.B. Relay', icon: 'house' },
+      { id: 'stones', x: 10, y: 29, label: 'Standing Stones', icon: 'star' },
+      { id: 'pond', x: 18, y: 26, label: 'Shepherd\'s Pond', icon: 'water' },
+    ],
+  };
+  return def;
+}
+function buildRelay() {
+  return interior('relay', 'P.B. Relay Office', [
+    'WWWWWWWWWWWWWWWWWWWW',
+    'WWLLWWnWWWWnWWWWLLWW',
+    'WlloooooooooooooollW',
+    'WooooooooooooooooooW',
+    'WooQqooooQqooooQqooW',
+    'WooooooooooooooooooW',
+    'WooooooooooooooooooW',
+    'WXXooooooooooooooXXW',
+    'WooooooooooooooooooW',
+    'WooooooooooooooooooW',
+    'WWWWWWWWWvvWWWWWWWWW'], {
+    region: 'plains', wallColor: '#c8c8d8', music: 'polyester_badman', onLoad: () => Quests.obj('m12', 'relay'),
+    warps: [{ x: 9, y: 10, w: 2, to: 'plains', tx: 45.5, ty: 30.6, dir: 'down' }],
+    objects: [{ type: 'chest', id: 'relay_page', x: 17, y: 8, item: 'page' }, { type: 'chest', id: 'relay_cash', x: 2, y: 8, item: 'farkles', n: 50 }],
+    reads: {
+      '1,2': 'Tanks of Gulep, labelled "GRADE A GOO."', '2,2': '"GRADE B GOO." It is noticeably angrier.', '17,2': 'A tank labelled "DO NOT OPEN UNTIL THE NEON NIGHT."', '18,2': 'An empty tank. Its label has been peeled off.',
+      '2,1': 'Binders: "SHIPPING MANIFESTS — NEON DISTRICT GENERATORS (ALL OF THEM)."', '3,1': 'A framed motivational poster: "SHINE BRIGHTER. CLING HARDER." Signed P.B.',
+      '16,1': 'A wall chart: arrows from the Gas Station and the Factory, all pointing toward a building marked "THE FORTRESS."', '17,1': 'A calendar with every date circled. One says "THE BIG SWITCH-ON."',
+      '3,4': 'A desk. The chair is upholstered in polyester. It squeaks when you look at it.', '9,4': 'A desk covered in invoices paid in cogs.', '15,4': 'A desk with a nameplate: "MR. TARP — REGIONAL MANAGER (SHINY DIVISION)."',
+    },
+  });
+}
+
+// ===========================================================================
+// CHAPTER 4 DUNGEON — THE GULEP TEMPLE (exists in BOTH worlds)
+//   (0,0) Sky Ledge     (1,0) COLOSSUS (dreaming only)  (2,0) Reliquary (boss key)
+//   (0,1) Twin Wardens  (1,1) Hall of Both Sides        (2,1) Pit Gallery
+//                       (1,2) Antechamber
+//   Waking world: the Hall's east and north are sealed.  Dreaming world: the west is.
+// ===========================================================================
+function buildTemple(world) {
+  const B = MapBuild, W = 60, H = 33, gulep = world === 'gulep';
+  const g = B.grid(W, H, '0');
+  const rooms = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [1, 2]];
+  rooms.forEach(([rx, ry]) => { const x0 = rx * 20, y0 = ry * 11; B.rect(g, x0, y0, 20, 11, '#'); B.rect(g, x0 + 1, y0 + 1, 18, 9, '_'); });
+  const vOpen = (rx, ry) => B.rect(g, rx * 20 + 9, ry * 11 + 10, 2, 2, '_');
+  const hOpen = (rx, ry) => B.rect(g, rx * 20 + 19, ry * 11 + 4, 2, 3, '_');
+  vOpen(1, 1); vOpen(1, 0); vOpen(0, 0); hOpen(0, 1); hOpen(1, 1);
+  B.rect(g, 56, 10, 2, 2, '_');                              // gallery -> reliquary
+  g[32][29] = '!'; g[32][30] = '!';
+  rooms.forEach(([rx, ry]) => { g[ry * 11][rx * 20 + 4] = '+'; g[ry * 11][rx * 20 + 15] = '+'; });
+  g[24][24] = 'i'; g[24][35] = 'i'; g[29][24] = 'i'; g[29][35] = 'i';
+  // hall: each world seals different doors
+  if (gulep) B.rect(g, 19, 15, 2, 3, '#');
+  else { B.rect(g, 39, 15, 2, 3, '#'); B.rect(g, 29, 10, 2, 2, '#'); }
+  B.rect(g, 23, 12, 2, 2, '%'); B.rect(g, 35, 12, 2, 2, '%');
+  // sky ledge: a pit crossed by grapple
+  B.rect(g, 1, 3, 18, 4, '3');
+  // pit gallery: islands in a great pit
+  B.rect(g, 43, 12, 13, 9, '3'); B.rect(g, 48, 15, 4, 4, '_');
+  // reliquary: a pit around an island holding the boss key
+  B.rect(g, 41, 2, 18, 6, '3'); B.rect(g, 47, 3, 6, 4, '_');
+  // boss arena edges
+  g[2][22] = 'i'; g[2][37] = 'i'; g[8][22] = 'i'; g[8][37] = 'i';
+  const F = () => S.flags;
+  const bothWardens = () => F().warden_o && F().warden_g;
+  return {
+    id: 'temple', name: gulep ? 'Gulep Temple (Dreaming)' : 'Gulep Temple (Waking)', subtitle: 'What sleeps in one world wakes in the other', region: 'plains', type: 'dungeon', theme: 'temple', world,
+    music: 'temple', rooms: true, dark: gulep ? 0.3 : 0.45, outside: '0', shiftable: true,
+    rows: B.rows(g),
+    warps: [{ x: 29, y: 32, w: 2, to: 'plains', tx: 28.5, ty: 11.8, dir: 'down' }],
+    objects: [
+      { type: 'shiftpad', x: 26, y: 28 }, { type: 'shiftpad', x: 24, y: 18 }, { type: 'shiftpad', x: 35, y: 18 }, { type: 'shiftpad', x: 3, y: 18 },
+      { type: 'sign', x: 32, y: 26, text: 'Glyphs on the wall: "THE TEMPLE REMEMBERS BOTH SIDES. SO MUST YOU."' },
+      { type: 'sign', x: 30, y: 13, text: 'Carved into the floor: "WEST SLEEPS IN THE WAKING WORLD. EAST WAKES IN THE DREAMING ONE."' },
+      // twin wardens
+      { type: 'gate', id: 'tShutW', x: 19, y: 15, w: 1, h: 3, open: () => !Game.roomLock, cond: () => !gulep },
+      { type: 'chest', id: 'temple_grapple', x: 9, y: 13, item: 'grapple', big: true, appear: bothWardens },
+      // sky ledge (grapple across)
+      { type: 'post', x: 9, y: 1 }, { type: 'post', x: 11, y: 9 },
+      { type: 'chest', id: 'temple_hp', x: 3, y: 2, item: 'heartpiece' },
+      { type: 'pickup', id: 'page2', item: 'page', x: 16, y: 2 },
+      // pit gallery
+      { type: 'post', x: 51, y: 16 }, { type: 'post', x: 57, y: 15 }, { type: 'post', x: 48, y: 17 }, { type: 'post', x: 41, y: 18 },
+      // reliquary
+      { type: 'post', x: 49, y: 3 }, { type: 'post', x: 51, y: 9 },
+      { type: 'chest', id: 'temple_key', x: 51, y: 3, item: 'bosskey', big: true },
+      // boss
+      ...(gulep ? [
+        { type: 'bossdoor', id: 'temple_boss', x: 29, y: 11, w: 2, h: 1 },
+        { type: 'gate', id: 'tShutB', x: 29, y: 10, w: 2, h: 1, open: () => !Game.roomLock },
+        { type: 'pickup', id: 'hc_temple', item: 'heart_container', x: 29, y: 7, cond: () => F().temple_boss },
+      ] : []),
+    ],
+    enemies: [
+      { t: gulep ? 'echoslime' : 'slime', x: 27, y: 25 }, { t: 'bat', x: 33, y: 29 },
+      { t: 'warden', x: 9.5, y: 16.5, cond: () => !F()[gulep ? 'warden_g' : 'warden_o'] },
+      { t: 'bat', x: 6, y: 8 }, { t: 'bat', x: 14, y: 8 },
+      { t: 'bat', x: 45, y: 13 }, { t: 'bat', x: 53, y: 19 }, { t: 'wisp', x: 57, y: 13 },
+      { t: 'bat', x: 44, y: 8 }, { t: 'wisp', x: 56, y: 6 },
+      ...(gulep ? [{ t: 'colossus', x: 29.5, y: 3.2, cond: () => !F().temple_boss }] : []),
+    ],
+    landmarks: [{ id: 'temple_exit', x: 30, y: 31, label: 'Exit', icon: 'gate' }],
+    onRoomEnter(key) {
+      if (key === '1,2') Quests.obj('m12', 'temple');
+      if (key === '0,1' && !bothWardens()) {
+        Game.lockRoom('miniboss');
+        if (!S.flags.wardenBanner) { S.flags.wardenBanner = true; UI.banner('THE TWIN WARDENS', 'One for each side of the world'); }
+      }
+      if (key === '1,0' && gulep && !S.flags.temple_boss) { Game.lockRoom('boss'); UI.banner('THE HYMN COLOSSUS', 'Guardian of the Gulep Temple'); }
+    },
+  };
+}

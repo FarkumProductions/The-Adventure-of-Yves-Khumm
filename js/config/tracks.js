@@ -74,6 +74,21 @@ const TRACKS = {
       { wave: 'drums', vol: 0.4, notes: 'k h s h k h s h | k h s h k k s h' },
     ]
   },
+  plains: { // Gulep Plains — wide, airy, slightly wrong
+    bpm: 96, channels: [
+      { wave: 'pulse25', vol: 0.09, notes: 'D5 - - E5 F#5 - A5 - | G5 - F#5 - E5 - - - | D5 - - E5 F#5 - B5 - | A5 - - - - - . . | G5 - - F#5 E5 - D5 - | E5 - F#5 - G#5 - - - | A5 - G#5 - F#5 - E5 - | D5 - - - - - . . ' },
+      { wave: 'triangle', vol: 0.22, notes: 'D3 - A3 - D3 - A3 - | E3 - B3 - E3 - B3 - | G2 - D3 - G2 - D3 - | A2 - E3 - A2 - E3 - ' },
+      { wave: 'pulse12', vol: 0.035, notes: 'F#5 A5 D6 A5 F#5 A5 D6 A5 | G5 B5 E6 B5 G5 B5 E6 B5 ' },
+      { wave: 'drums', vol: 0.35, notes: 'k . . h s . . h | k . h . s . h . ' },
+    ]
+  },
+  temple: { // Gulep Temple — a hymn played on stone
+    bpm: 72, channels: [
+      { wave: 'sine', vol: 0.12, notes: 'E5 - - - B4 - - - | C5 - - - G4 - - - | A4 - - - E5 - D5 - | B4 - - - - - - - | E5 - - - F#5 - G5 - | A5 - - - G5 - F#5 - | E5 - D5 - B4 - G4 - | E4 - - - - - - - ' },
+      { wave: 'triangle', vol: 0.22, notes: 'E2 - - - - - - - | C2 - - - - - - - | A1 - - - - - - - | B1 - - - - - - - ' },
+      { wave: 'pulse12', vol: 0.03, notes: 'B5 . . . . . E6 . | . . G5 . . . . . ' },
+    ]
+  },
   sunken: { // Sunken Gas Station — drips, hum and a lonely melody
     bpm: 84, channels: [
       { wave: 'sine', vol: 0.11, notes: 'A4 - - - . . C5 - | B4 - - - . . E4 - | A4 - - - . . C5 - | D5 - - - C5 - B4 - | A4 - - - . . E5 - | D5 - C5 - B4 - G#4 - | A4 - - - - - . . | . . . . . . . . ' },

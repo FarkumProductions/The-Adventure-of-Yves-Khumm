@@ -181,7 +181,7 @@ const Game = {
   },
   tryShift() {
     const p = this.player;
-    if (!GULEP_MAPS[this.mapId] || this.map.type !== 'overworld') { UI.toast('The Shifter can\'t find a seam here.'); AudioSys.sfx('error'); return; }
+    if (!GULEP_MAPS[this.mapId] || (this.map.type !== 'overworld' && !this.map.shiftable)) { UI.toast('The Shifter can\'t find a seam here.'); AudioSys.sfx('error'); return; }
     const to = S.world === 'gulep' ? 'ordinary' : 'gulep';
     if (to === 'gulep' && !this.ents.some(e => e instanceof ShiftPad && e.under(p))) { UI.toast('You need to stand on a Shift Pad to cross over.'); AudioSys.sfx('error'); return; }
     if (this.shiftBlocked(MAPS[this.mapId](to), p.box())) {
@@ -230,6 +230,15 @@ const Game = {
       UI.banner('VICTORY!', 'Grindgut gutters out');
       this.add(new Pickup(30 * TILE, 6 * TILE + 14, 'heart_container', { id: 'hc_factory', pop: true }));
       this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.furnaceDown())));
+    } else if (kind === 'warden') {
+      S.flags[S.world === 'gulep' ? 'warden_g' : 'warden_o'] = true;
+      if (S.flags.warden_o && S.flags.warden_g) { this.achieve('wardens'); UI.banner('VICTORY!', 'Both Wardens rest at last'); }
+      else { this.roomLock = true; this.updateMusic(); UI.banner('ONE FALLS...', 'Its twin still stands on the other side'); }
+    } else if (kind === 'temple_boss') {
+      S.flags.temple_boss = true; this.achieve('colossus');
+      UI.banner('VICTORY!', 'The Hymn Colossus falls silent');
+      this.add(new Pickup(29 * TILE + 8, 7 * TILE + 14, 'heart_container', { id: 'hc_temple', pop: true }));
+      this.delay(2.6, () => this.whenFree(() => Dialogue.start(CUTSCENES.colossusDown())));
     } else if (kind === 'sunken_mini') {
       S.flags.sun_miniboss = true; this.achieve('miniboss3');
       UI.banner('VICTORY!', 'The Night Clerk\'s shift is over');
@@ -260,6 +269,14 @@ const Game = {
     this.whenFree(() => {
       AudioSys.jingle('victory');
       UI.card('CHAPTER 1 COMPLETE', ['The Murmuring Cave', '', 'The Gulep is leaking into Khummtown, and the', 'road east is sealed by a slick of living goo.', '', 'Girtha has an idea. Visit her workshop.', ''], () => this.autosave());
+    });
+  },
+  chapter4End() {
+    if (S.flags.chapter4) return;
+    S.flags.chapter4 = true;
+    this.whenFree(() => {
+      AudioSys.jingle('victory');
+      UI.card('CHAPTER 4 COMPLETE', ['The Gulep Temple', '', 'The Colossus sang its last note — and showed you', 'where every tanker of goo has been going:', 'the generators of the Neon District.', '', 'Chapter 5: The Neon District — coming soon.'], () => this.autosave());
     });
   },
   chapter3End() {
@@ -466,18 +483,21 @@ const Game = {
       case 'bosskey': S.keys[this.mapId + '_boss'] = 1; break;
       case 'cog': S.inv.cog = (S.inv.cog || 0) + n; break;
       case 'cap': S.inv.cap = (S.inv.cap || 0) + n; break;
+      case 'page': S.inv.page = (S.inv.page || 0) + n; break;
+      case 'lamb': S.qitems.lamb = true; break;
       case 'ring': case 'nightpass': S.qitems[item] = true; if (item === 'nightpass') S.keys[this.mapId + '_boss'] = 1; break;
       default:
         S.items[item] = true;
         if (ITEMS[item] && ITEMS[item].usable) S.equipped = item;
         if (item === 'boomerang') Quests.obj('m2', 'treasure');
         if (item === 'hammer') { Quests.obj('m8', 'hammer'); this.achieve('hammer'); }
+        if (item === 'grapple') { Quests.obj('m12', 'grapple'); this.achieve('grapple'); }
         if (item === 'lantern') { Quests.obj('m10', 'lantern'); this.achieve('lantern'); this.lanternOn = true; S.flags.lanternOn = true; }
     }
   },
   itemGetSteps(item, n = 1) {
     const def = item === 'farkles' ? { name: n + ' Farkles', icon: 'farkle', desc: 'Farkles: the official currency of Khummtown. Shiny. Slightly sticky.' } : ITEMS[item];
-    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring'];
+    const unique = ['sword', 'boomerang', 'jacket', 'shanty', 'ball', 'letter', 'hammer', 'bosskey', 'parts', 'lantern', 'ring', 'grapple', 'lamb'];
     const name = item === 'farkles' ? def.name : (unique.includes(item) ? 'the ' : /^[AEIOU]/.test(def.name) ? 'an ' : 'a ') + def.name;
     const p = this.player;
     let msg = null;
@@ -487,7 +507,7 @@ const Game = {
       { n: 'You got ' + name + '!' },
       { n: def.desc },
       { fn: () => { if (msg) Dialogue.push([{ n: msg }]); } },
-      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
+      { fn: () => { p.state = 'normal'; p.holdItem = null; if (item === 'boomerang') UI.toast('Boomerang equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to throw!', 'quest'); if (item === 'grapple') UI.toast('Grappling Device equipped! Aim at posts to cross gaps.', 'quest'); if (item === 'lantern') UI.toast('Lantern lit! Press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to toggle it.', 'quest'); if (item === 'hammer') UI.toast('Hammer equipped — press ' + (Input.isTouch() ? 'ITEM' : 'Q') + ' to swing! Switch items in the menu.', 'quest'); this.autosave(); } },
     ];
   },
   collectPickup(p) {

@@ -46,6 +46,11 @@ const LOOKS = {
   dusty:    { id: 'dusty', skin: '#c89070', hair: '#8a6a3a', hat: 'cap', hatColor: '#8a5a2a', shirt: '#b04a3a', shirt2: '#e0c080', pants: '#4a5a7a', mustache: '#8a6a3a' },
   tammy:    { id: 'tammy', skin: '#d8a070', hair: '#e0b040', hairStyle: 'ponytail', hat: 'cap', hatColor: '#2a5a3a', shirt: '#5a7a3a', pants: '#3a3a4a' },
   mime:     { id: 'mime', skin: '#f8f8f8', hair: '#1a1a1a', hat: 'beanie', hatColor: '#1a1a1a', shirt: '#f0f0f0', shirt2: '#1a1a1a', pants: '#1a1a1a', blush: '#ff8090' },
+  // The Gulep Plains
+  ula:      { id: 'ula', skin: '#c89070', hair: '#e8e0d0', hairStyle: 'long', hat: 'bandana', hatColor: '#6a8a3a', shirt: '#8a6a3a', shirt2: '#e0c080', dress: true },
+  moss:     { id: 'moss', skin: '#e8c0a0', hair: '#5a7a3a', hairStyle: 'afro', glasses: true, shirt: '#a89060', shirt2: '#e0d8b0', coat: true, pants: '#5a4a3a', beard: '#5a7a3a' },
+  tarp:     { id: 'tarp', skin: '#f0d0b0', hair: '#1a1a1a', hairStyle: 'short', shirt: '#8a3ab0', shirt2: '#40e0d0', pants: '#8a3ab0', glasses: '#40e0d0' },
+  sleeper:  { id: 'sleeper', skin: '#c8b0e8', hair: '#40e0d0', hairStyle: 'long', shirt: '#e8e0ff', shirt2: '#c070ff', dress: true, eye: '#40e0d0' },
   // vanished citizens
   benny:    { id: 'benny', skin: '#e8b890', hair: '#8a8a8a', hairStyle: 'bald', mustache: '#8a8a8a', shirt: '#6a7a3a', overalls: true, pants: '#4a4a6a' },
   marta:    { id: 'marta', skin: '#f0c8a0', hair: '#b03a2a', hairStyle: 'long', shirt: '#3a8a6a', shirt2: '#6ab08a', dress: true },
@@ -62,6 +67,7 @@ const SPEAKERS = {
   'Echo Girtha': 'girtha_echo', 'Melted Mayor': 'mayor_echo', 'Violet Deckhand': 'deckhand_echo', 'Hollow Wendel': 'wendel_echo',
   'Watchman Gus': 'gus', 'Rivet': 'rivet', 'Anvil Annie': 'annie', 'Dot': 'dot', 'Penny': 'penny', 'Spray': 'spray', 'Ivy': 'ivy', 'Old Barnacle': 'barnacle', 'Polyester Pete': 'pete',
   'Harold': 'harold', 'Orvel': 'orvel', 'Customer Carl': 'carl', 'Veronica': 'veronica', 'Dusty': 'dusty', 'Trucker Tammy': 'tammy', 'The Mime': 'mime',
+  'Shepherd Ula': 'ula', 'Professor Moss': 'moss', 'Mr. Tarp': 'tarp', 'The Sleepwalker': 'sleeper',
   'Benny?': 'benny_echo', 'Marta?': 'marta_echo', 'Ozzie?': 'ozzie_echo', 'Glenda': 'glenda', 'Farmer Lou': 'lou', 'Tess': 'tess', 'Clem': 'clem',
 };
 const Y = t => ({ s: 'Yves', t });
@@ -100,6 +106,17 @@ const INTRO = [
 // ---------------------------------------------------------------------------
 // CUTSCENES
 // ---------------------------------------------------------------------------
+const CUTSCENES_C4 = {
+  colossusDown: () => [
+    N('The Colossus\'s hymn falters... and stops. A crack splits its great stone face from crown to chin.'),
+    N('Light pours from the crack, and with it a vision: tankers rolling into a city of neon, feeding enormous humming generators.'),
+    N('At the heart of the city, a tower wrapped in shimmering fabric. On its top, a silhouette. Tall. Shiny. Waving.'),
+    Y('Polyester Badman.'),
+    N('The vision fades. Where the Colossus stood lies a carved tablet: "THE BIG SWITCH-ON WILL FOLD THE TWO WORLDS INTO ONE."'),
+    Y('...That sounds bad. That sounds REALLY bad.'),
+    { fn: () => { Quests.obj('m12', 'colossus'); Quests.complete('m12'); Quests.start('m13'); Game.chapter4End(); } },
+  ],
+};
 const CUTSCENES_C3 = {
   siphonDown: () => [
     N('The Siphon sinks with a long, gurgling moan. The fuel pool drains away into the dark.'),
@@ -166,7 +183,7 @@ const CUTSCENES = Object.assign({
     say('David', 'I\'m going to write a book about this.'),
     { fn: () => { Quests.complete('m3'); Quests.start('m4'); S.flags.davidFollowing = false; S.flags.davidHome = true; Game.removeCompanion(); } },
   ],
-}, CUTSCENES_C2, CUTSCENES_C3);
+}, CUTSCENES_C2, CUTSCENES_C3, CUTSCENES_C4);
 
 // ---------------------------------------------------------------------------
 // INTERACTIVE THINGS (tiles / objects)
@@ -781,6 +798,73 @@ const NPCS = [
       [N('The mime pretends to pump gas, then pretends to be terrified of Pump 4.')],
       [N('The mime mouths something silently. You\'re fairly sure it\'s "Zue Hua Piao Piao."')],
       [N('The mime holds up an invisible lantern and points at the ground. Then at you. Then winks.')],
+    ]) },
+  // =========================================================================
+  // CHAPTER 4 — THE GULEP PLAINS
+  // =========================================================================
+  { id: 'david_plains', name: 'David', look: 'david', map: 'plains', x: 25.5, y: 33.2, dir: 'down',
+    talk: () => {
+      const n = S.inv.page || 0;
+      if (!Quests.has('s_david')) return [
+        'Yves! YVES! It\'s me, David! I followed the tanker tracks. Investigative journalism waits for no man. Except lunch.',
+        'I\'ve been interviewing the locals. The shepherd thinks the grass is "listening." The professor thinks the RUINS are listening. I think everything is listening and I\'m whispering from now on.',
+        'Bad news: my notebook got soaked and the wind took three pages. One went into that relay building. One flew over the chasm. And one blew to the OTHER side. The purple side.',
+        'Find them? They contain the most important journalism of the century. And a lasagna recipe.',
+        { fn: () => { Quests.start('s_david'); if (!Quests.has('m12')) Quests.start('m12'); } }];
+      if (Quests.active('s_david') && n >= 3) return [
+        'My pages! Let me see... "Polyester Badman is building a machine to fold the two worlds together." I wrote that? I\'m a GENIUS. Also terrified.',
+        'Here — I found this in the ruins. It looked important, and I am not qualified to hold important things.',
+        { fn: () => { S.inv.page -= 3; S.flags.pagesGiven = 3; Quests.obj('s_david', 'return'); } }, { get: 'heartpiece' }, { fn: () => Quests.complete('s_david') }];
+      if (Quests.active('s_david')) return ['You\'ve got ' + n + ' of my 3 pages. One in the relay, one over the chasm, one on the purple side. Probably. Possibly. I was very wet at the time.'];
+      if (Quests.has('m13')) return cycle('david_m13', [['The Neon District. Lights, music, generators full of goo. I\'ve always wanted to go. I wanted it to be under different circumstances.'], ['When this is over I\'m writing TWO books. One about the goo. One about you. Yours will have more pictures.']]);
+      return cycle('david_plains', [['The temple\'s a ruin on this side. But Girtha\'s gadget lets you see the other side, right? Maybe it\'s not a ruin THERE.'], ['I tried to cross the chasm. I\'m now afraid of chasms. And of the word "chasm."']]);
+    } },
+  { id: 'ula', name: 'Shepherd Ula', look: 'ula', map: 'plains', x: 22.5, y: 26.2, dir: 'left',
+    talk: () => {
+      if (!Quests.has('s_lamb')) return [
+        'Oh, help! One of my Gulep lambs wandered onto the island in the pond, and now she won\'t come back.',
+        'She can\'t swim. Neither can I. Neither, I suspect, can you. If only we had a very long arm.',
+        { fn: () => Quests.start('s_lamb') }];
+      if (Quests.active('s_lamb') && S.qitems.lamb) return [
+        'Bramble! You got her! How did you— a HOOK? You hooked my lamb? ...She looks delighted, actually.',
+        { fn: () => { S.qitems.lamb = false; Quests.obj('s_lamb', 'fetch'); Quests.obj('s_lamb', 'return'); Quests.complete('s_lamb'); } }];
+      if (Quests.active('s_lamb')) return ['Bramble\'s still on the island. She bleats in two keys at once. That\'s normal here.'];
+      return cycle('ula_after', [['Gulep lambs grow wool in two colours, depending on which world they dream about.'], ['The grass hums at night. The lambs hum back. I just knit.']]);
+    } },
+  { id: 'moss', name: 'Professor Moss', look: 'moss', map: 'plains', x: 31.5, y: 13.2, dir: 'down',
+    talk: () => {
+      const n = ['g1', 'g2', 'g3'].filter(g => S.flags['glyph_' + g]).length;
+      if (!Quests.has('s_glyphs')) return [
+        'A visitor! On THIS side of the chasm! How did you— never mind. Professor Moss, archaeology, mostly self-taught, entirely self-funded.',
+        'This temple is the oldest structure I\'ve ever seen. And there are glyphs all over the plains — glowing ones — but only in the right kind of light.',
+        'Find three for me and tell me what they show. I\'ll pay. In Farkles, not in exposition. Well. Both.',
+        { fn: () => Quests.start('s_glyphs') }];
+      if (Quests.active('s_glyphs') && n >= 3) return [
+        Y('A circle split in two. A figure fading between halves. A hook and a gap.'),
+        'Two worlds, one circle — and people who could walk between them, and climb what others couldn\'t. Remarkable!',
+        'The temple was built by people who crossed back and forth. Like you. Here, you\'ve earned this.',
+        { fn: () => { Quests.obj('s_glyphs', 'tell'); Quests.complete('s_glyphs'); } }];
+      if (Quests.active('s_glyphs')) return ['You\'ve found ' + n + ' of 3 glyphs. Try the standing stones, the ruins, and... trees? Glyphs hide in odd places.'];
+      return cycle('moss_after', [['The temple door only exists on the purple side. On this side, it\'s rubble. Architecture is so much more interesting with two dimensions.'], ['I\'m writing a paper: "On Temples That Are Only Sometimes There." Peer review is going to be a nightmare.']]);
+    } },
+  { id: 'tarp', name: 'Mr. Tarp', look: 'tarp', map: 'relay', x: 10.5, y: 6.4, dir: 'down',
+    talk: () => {
+      const first = !Quests.objDone('m12', 'relay');
+      return [
+        ...(first ? ['Welcome to the P.B. Relay. You are not on the list. Nobody is on the list. The list is very shiny and completely empty.'] : []),
+        ...cycle('tarp', [
+          ['Mr. Badman is unavailable. Mr. Badman is always unavailable. Mr. Badman is busy being FABULOUS.'],
+          ['Our cargo goes to the Neon District. The generators there need feeding. The Big Switch-On is very hungry.'],
+          ['What is the Big Switch-On? I am a regional manager. I am not paid to know things. I am paid to SHINE.'],
+          ['The temple? A quaint ruin. Mr. Badman says on the other side it still sings. Mr. Badman says a lot of things in a very deep voice.'],
+        ]),
+        { fn: () => Quests.obj('m12', 'relay') }];
+    } },
+  { id: 'sleepwalker', name: 'The Sleepwalker', look: 'sleeper', map: 'plains', world: 'gulep', x: 30.5, y: 23.2, dir: 'down',
+    talk: () => cycle('sleepwalker', [
+      ['Shhh. I\'m dreaming. You\'re in my dream. The chasm is full here — walk across it, then wake up on the other side.'],
+      ['The temple only stands while someone dreams of it. I\'ve been dreaming of it for a very long time.'],
+      ['Twin guardians keep its west wing. One sleeps, one wakes. You will need to visit both.'],
     ]) },
 ];
 function rescueSteps(key, name) {

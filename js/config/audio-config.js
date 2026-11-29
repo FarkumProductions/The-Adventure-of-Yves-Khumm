@@ -34,6 +34,8 @@ const MUSIC_CONFIG = {
   industrial:   { file: null, synth: 'industrial', volume: 1 }, // Industrial District
   factory:      { file: null, synth: 'factory', volume: 1 },    // Abandoned Factory dungeon
   sunken:       { file: null, synth: 'sunken',  volume: 1 },    // Sunken Gas Station dungeon
+  plains:       { file: null, synth: 'plains',  volume: 1 },    // Gulep Plains (waking world)
+  temple:       { file: null, synth: 'temple',  volume: 1 },    // Gulep Temple dungeon
   // (The Gas Station region itself plays the "gas_station_incantation" Farkum slot below.)
   secret:       { file: null, synth: null,      volume: 1 }, // silence
 

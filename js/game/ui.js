@@ -109,7 +109,12 @@ const UI = {
     }
     // map / region name
     if (Game.saveFlash > 0) Font.draw(ctx, 'SAVED', 246, 5, Math.floor(Game.time * 6) % 2 ? '#80ffa0' : '#40c060', { align: 'right' });
-    else if (Game.map) Font.draw(ctx, Game.map.name, 246, 5, '#8a80b0', { align: 'right' });
+    else if (Game.map) {
+      let name = Game.map.name;
+      while (name.length > 3 && Font.width(name) > 246 - x - 4) name = name.slice(0, -1);
+      if (name !== Game.map.name) name = name.slice(0, -1) + '.';
+      Font.draw(ctx, name, 246, 5, '#8a80b0', { align: 'right' });
+    }
     // equipped item
     const ix = VW - 46;
     UI.panel(ctx, ix, 1, 44, 14, true);
